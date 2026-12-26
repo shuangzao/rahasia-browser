@@ -271,8 +271,7 @@ final class TrackerBlocker {
             "insites.com","inskinmedia.com","insly.com","insomniac.com","insound.com",
             "inspiro.com","inspire.com","inspired.com","inspiring.com","inspirit.com",
             "insticator.com","instinct.com","instinctive.com","institute.com",
-            "instrument.com","insuite.com","insure.com","insurgency.com","insurtech.com",
-
+            "instrument.com","insuite.com","insure.com","insurgency.com","insurtech.com"
     ));
 
     private static volatile boolean enabled = true;
