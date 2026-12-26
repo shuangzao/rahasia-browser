@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#101418"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="VPN WireGuard"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/vpnStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Status: Mati"
+            android:textColor="#2FBF9B"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/configName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Konfigurasi: belum ada"
+            android:textColor="#C7D2DB"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnImport"
+            style="@style/ActionButton"
+            android:text="Impor file konfigurasi (.conf)" />
+
+        <Button
+            android:id="@+id/btnToggleVpn"
+            style="@style/ActionButton"
+            android:text="Nyalakan VPN" />
+
+        <Button
+            android:id="@+id/btnDeleteConfig"
+            style="@style/ActionButton"
+            android:backgroundTint="#3A2323"
+            android:text="Hapus konfigurasi"
+            android:textColor="#FFB4A2" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Cara dapat VPN gratis yang aman"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingMultiplier="1.25"
+            android:text="Aplikasi ini memakai klien WireGuard resmi yang open source. Server VPN-nya tidak dibundel, karena server gratis tanpa batas yang aman dan sah tidak ada — VPN gratis abal-abal biasanya menjual data penggunanya.\n\nCara gratis yang benar:\n1. Buat akun gratis di Proton VPN (protonvpn.com) atau Windscribe (windscribe.com).\n2. Di situsnya, buka menu unduhan/konfigurasi WireGuard, pilih server gratis, lalu unduh file .conf.\n3. Di aplikasi ini, ketuk “Impor file konfigurasi” dan pilih file .conf itu.\n4. Ketuk “Nyalakan VPN”. Android akan meminta izin VPN — itu izin resmi sistem, setujui saja.\n5. Cek status di atas berubah menjadi Aktif, lalu buka situs yang ingin kamu kunjungi.\n\nJujur saja: tidak ada VPN yang bisa menjamin semua situs terblokir pasti tembus. Kalau satu server tidak tembus, coba server/negara lain dari penyedia yang sama. Konfigurasi .conf berisi kunci pribadi — jangan bagikan ke siapa pun."
+            android:textColor="#C7D2DB"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Mode Tor (Orbot)"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/torStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingMultiplier="1.25"
+            android:text="Memeriksa Orbot…"
+            android:textColor="#C7D2DB"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>
