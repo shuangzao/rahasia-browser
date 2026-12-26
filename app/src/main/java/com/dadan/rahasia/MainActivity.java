@@ -212,7 +212,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
-                if (u != null && TrackerBlocker.isBlocked(u.getHost())) {
+                if (u != null && TrackerBlocker.isBlockedUrl(u.getHost(), u.getPath(), request.isForMainFrame())) {
                     return new WebResourceResponse("text/plain", "utf-8",
                             new ByteArrayInputStream(new byte[0]));
                 }

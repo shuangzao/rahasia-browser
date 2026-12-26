@@ -26,11 +26,15 @@ logo, dan ikon adalah milik aplikasi ini sendiri.
 - **Ikon Lucide** (https://lucide.dev, lisensi ISC): semua ikon satu
   keluarga gaya garis (stroke 2, ujung membulat), ukuran seragam.
 - **Ad blocker + pemblokir pelacak**: daftar host iklan/pelacak bawaan
-  yang tertanam di aplikasi (ratusan host jaringan iklan, analitik, widget
-  sosial, dan jaringan pop/push; tanpa unduhan diam-diam), diblokir di
-  `shouldInterceptRequest`. Jumlah yang diblokir sesi ini terlihat di menu
+  yang tertanam di aplikasi (lebih dari 900 host unik jaringan iklan,
+  analitik, widget sosial, dan jaringan pop/push, dikurasi manual dari
+  pengetahuan daftar publik EasyList/EasyPrivacy/AdGuard; tanpa unduhan
+  diam-diam) plus pola URL iklan umum yang aman (mis. `/pagead/`,
+  `/ads/`, `adsbygoogle`, `prebid`) untuk subresource saja — halaman
+  utama tidak pernah diblokir. Pencarian host memakai HashSet + cek
+  subdomain, ringan di HP 32-bit. Diblokir di `shouldInterceptRequest`. Jumlah yang diblokir sesi ini terlihat di menu
   titik tiga dan info situs, dan ada tombol nyala/mati ad blocker di menu.
-  Jujur: ini pemblokiran berbasis host — iklan yang disajikan dari domain
+  Jujur: ini pemblokiran berbasis host/pola URL — iklan yang disajikan dari domain
   yang sama dengan halamannya (first-party) bisa tetap lolos, jadi tidak
   semua iklan pasti hilang.
 - **VPN WireGuard** memakai library resmi open source
