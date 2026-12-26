@@ -132,6 +132,8 @@ public class MainActivity extends AppCompatActivity {
         btnForward = findViewById(R.id.btnForward);
 
         CookieManager.getInstance().setAcceptCookie(true);
+        TrackerBlocker.setEnabled(getSharedPreferences("rahasia", MODE_PRIVATE)
+                .getBoolean("adblock", true));
 
         addressBar.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_GO
@@ -431,7 +433,10 @@ public class MainActivity extends AppCompatActivity {
                     + "riwayat tidak disimpan, cookie pihak ketiga ditolak.";
         } else if (url.startsWith("https://")) {
             message = "Koneksi terenkripsi (HTTPS).\n\n" + url
-                    + "\n\nMode rahasia aktif, pelacak dikenal diblokir.";
+                    + "\n\nMode rahasia aktif. Ad blocker "
+                    + (TrackerBlocker.isEnabled() ? "nyala" : "mati") + ", "
+                    + TrackerBlocker.blockedCount()
+                    + " iklan/pelacak diblokir sesi ini.";
         } else {
             message = "Koneksi TIDAK terenkripsi (HTTP). Hati-hati memasukkan "
                     + "kata sandi di situs ini.\n\n" + url;
@@ -482,7 +487,10 @@ public class MainActivity extends AppCompatActivity {
         TextView status = new TextView(this);
         status.setText("Mode rahasia aktif"
                 + (vpn ? "  \u2022  VPN aktif" : "")
-                + (torEnabled ? "  \u2022  Tor aktif" : ""));
+                + (torEnabled ? "  \u2022  Tor aktif" : "")
+                + "\nAd blocker " + (TrackerBlocker.isEnabled() ? "nyala" : "mati")
+                + " \u2022 " + TrackerBlocker.blockedCount()
+                + " iklan/pelacak diblokir sesi ini");
         status.setTextColor(0xFF8FF5D8);
         status.setTextSize(14);
         status.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -497,6 +505,8 @@ public class MainActivity extends AppCompatActivity {
                 {torEnabled ? "Matikan Tor" : "Mode Tor (Orbot)", R.drawable.ic_onion, 0xFFB388FF, 5},
                 {"Bersihkan sekarang", R.drawable.ic_broom, 0xFF4FC3F7, 6},
                 {"Info situs", R.drawable.ic_lock, 0xFF8FF5D8, 8},
+                {TrackerBlocker.isEnabled() ? "Matikan ad blocker" : "Nyalakan ad blocker",
+                        R.drawable.ic_shield, 0xFFFFB020, 9},
                 {"Keluar & bersihkan", R.drawable.ic_exit, 0xFFFF8A75, 7},
         };
         for (int row = 0; row < items.length; row += 2) {
@@ -564,6 +574,18 @@ public class MainActivity extends AppCompatActivity {
                 finishAndRemoveTask();
                 break;
             case 8: showSiteInfo(); break;
+            case 9: {
+                boolean on = !TrackerBlocker.isEnabled();
+                TrackerBlocker.setEnabled(on);
+                getSharedPreferences("rahasia", MODE_PRIVATE)
+                        .edit().putBoolean("adblock", on).apply();
+                Toast.makeText(this, on
+                        ? "Ad blocker nyala (" + TrackerBlocker.listSize() + " host dikenal)"
+                        : "Ad blocker dimatikan", Toast.LENGTH_SHORT).show();
+                WebView w = current();
+                if (w != null) w.reload();
+                break;
+            }
             default: break;
         }
     }

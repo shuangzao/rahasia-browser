@@ -21,8 +21,14 @@ logo, dan ikon adalah milik aplikasi ini sendiri.
 - **Tampilan dasar hitam + aksen warna**: gradasi teal-ungu pada logo,
   tombol, dan status VPN aktif; tanpa bar status yang mengganggu —
   mode rahasia tetap aktif di belakang.
-- **Pemblokir pelacak/iklan** dari daftar host bawaan tertanam di aplikasi
-  (tanpa unduhan diam-diam).
+- **Ad blocker + pemblokir pelacak**: daftar host iklan/pelacak bawaan
+  yang tertanam di aplikasi (ratusan host jaringan iklan, analitik, widget
+  sosial, dan jaringan pop/push; tanpa unduhan diam-diam), diblokir di
+  `shouldInterceptRequest`. Jumlah yang diblokir sesi ini terlihat di menu
+  titik tiga dan info situs, dan ada tombol nyala/mati ad blocker di menu.
+  Jujur: ini pemblokiran berbasis host — iklan yang disajikan dari domain
+  yang sama dengan halamannya (first-party) bisa tetap lolos, jadi tidak
+  semua iklan pasti hilang.
 - **VPN WireGuard** memakai library resmi open source
   `com.wireguard.android:tunnel` (Apache-2.0). Halaman VPN interaktif:
   tombol daya besar yang berubah warna + cincin berdenyut saat aktif, pil
