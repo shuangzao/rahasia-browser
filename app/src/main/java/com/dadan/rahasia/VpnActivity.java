@@ -3,11 +3,9 @@ package com.dadan.rahasia;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.net.Uri;
 import android.net.VpnService;
 import android.os.Bundle;
-import android.provider.OpenableColumns;
 import android.widget.Button;
 import android.view.View;
 import android.widget.ImageView;
@@ -24,7 +22,6 @@ import java.util.concurrent.Executors;
 
 /** WireGuard VPN screen: import .conf, start/stop, honest status, Tor info. */
 public class VpnActivity extends AppCompatActivity {
-    private static final int REQ_IMPORT = 41;
     private static final int REQ_VPN_PERMISSION = 42;
 
     private TextView vpnStatus;
@@ -73,12 +70,10 @@ public class VpnActivity extends AppCompatActivity {
         findViewById(R.id.btnWindscribe).setOnClickListener(v -> openUrl("https://windscribe.com/"));
         findViewById(R.id.btnOrbot).setOnClickListener(v -> openOrbot());
 
-        findViewById(R.id.btnImport).setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            startActivityForResult(intent, REQ_IMPORT);
-        });
+        // In-app file manager picker (not the Android system picker).
+        findViewById(R.id.btnImport).setOnClickListener(v ->
+                FilePickerHelper.pickFile(this, "Pilih file konfigurasi WireGuard",
+                        new String[]{".conf", ".txt"}, this::importConfigFile));
 
         btnToggle.setOnClickListener(v -> toggleVpn());
 
@@ -223,16 +218,13 @@ public class VpnActivity extends AppCompatActivity {
             }
             return;
         }
-        if (requestCode != REQ_IMPORT || resultCode != Activity.RESULT_OK
-                || data == null || data.getData() == null) {
-            return;
-        }
-        Uri uri = data.getData();
-        String displayName = queryDisplayName(uri);
+    }
+
+    private void importConfigFile(java.io.File file) {
+        String displayName = file.getName();
         io.execute(() -> {
             String error = null;
-            try (InputStream in = getContentResolver().openInputStream(uri)) {
-                if (in == null) throw new IllegalStateException("File tidak bisa dibaca");
+            try (InputStream in = new java.io.FileInputStream(file)) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
@@ -257,18 +249,6 @@ public class VpnActivity extends AppCompatActivity {
                         Toast.LENGTH_LONG).show();
             });
         });
-    }
-
-    private String queryDisplayName(Uri uri) {
-        try (Cursor cursor = getContentResolver().query(
-                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                String name = cursor.getString(0);
-                if (name != null && !name.isEmpty()) return name;
-            }
-        } catch (Exception ignored) {
-        }
-        return "wireguard.conf";
     }
 
     @Override

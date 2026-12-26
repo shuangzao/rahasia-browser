@@ -37,6 +37,42 @@ logo, dan ikon adalah milik aplikasi ini sendiri.
   Jujur: ini pemblokiran berbasis host/pola URL — iklan yang disajikan dari domain
   yang sama dengan halamannya (first-party) bisa tetap lolos, jadi tidak
   semua iklan pasti hilang.
+- **Perlindungan pop-up/pop-under** (nyala secara bawaan, ada toggle di
+  menu): `window.open` tanpa ketukan pengguna yang jelas diblokir,
+  redirect otomatis halaman utama ke host iklan diblokir sehingga halaman
+  yang sedang dibaca tidak terganggu, klik `target=_blank` ke host iklan
+  diblokir, dan overlay iklan layar penuh yang jelas dibersihkan sebisa
+  mungkin. Tab baru yang sah dari ketukan pengguna ke situs normal tetap
+  jalan. Setiap pop-up/redirect yang diblokir dihitung dan ditampilkan
+  di banner kecil, menu, dan info situs.
+- **Ekstraksi & pemutar video bebas iklan**: video yang dikirim situs ke
+  browser sebagai file/stream biasa terdeteksi otomatis dari request
+  WebView dan elemen `<video>` di halaman — file langsung (MP4, WebM,
+  MOV) serta streaming HLS (`.m3u8`) dan DASH (`.mpd`). Ikon clapperboard
+  di bilah atas menampilkan badge jumlah video di halaman ini; ketuk untuk
+  daftarnya (jenis, host, ukuran file bila diketahui dari header), lalu
+  putar di pemutar bawaan Media3 ExoPlayer (Apache-2.0) tanpa iklan
+  situs, dengan kontrol play/jeda, seek, kecepatan 0,5x–2x, dan layar
+  penuh. Header sesi halaman (User-Agent, Referer, cookie) diteruskan
+  hanya untuk video yang dipilih sendiri agar video yang butuh sesi tetap
+  jalan. Unduh tersedia untuk file langsung lewat DownloadManager;
+  HLS/DASH adalah streaming segmen sehingga hanya bisa diputar, bukan
+  diunduh sebagai satu file. Stream iklan disaring memakai daftar ad
+  blocker yang sama.
+- **File manager bawaan aplikasi**: memilih file/folder tidak memakai
+  file picker bawaan Android, melainkan library open source
+  [TutorialsAndroid FilePicker](https://github.com/TutorialsAndroid/FilePicker)
+  (Apache-2.0, Maven Central `io.github.tutorialsandroid:filepicker:9.2.5` — versi 10.x
+  menuntut compileSdk 37 sehingga dipin 9.2.5 untuk compileSdk 35 —
+  AAR ±36 KB, minSdk 19, Java-compatible) yang ditema hitam + mint sesuai
+  desain aplikasi. Dipakai untuk impor konfigurasi WireGuard `.conf` dan
+  memilih folder unduhan. Menu **Unduhan & file** menampilkan isi folder
+  unduhan (nama, ukuran, tanggal) dengan aksi buka, bagikan, info, dan
+  hapus; unduhan video ditulis ke folder pilihan itu dengan notifikasi
+  progres. Izin penyimpanan diminta seperlunya dan selalu dijelaskan
+  dulu: Android 11+ butuh "Akses semua file" untuk menjelajah
+  penyimpanan bersama, dan tanpa izin itu tersedia fallback folder
+  khusus aplikasi yang tidak butuh izin apa pun.
 - **VPN WireGuard** memakai library resmi open source
   `com.wireguard.android:tunnel` (Apache-2.0). Halaman VPN interaktif:
   tombol daya besar yang berubah warna saat aktif, pil
@@ -70,6 +106,12 @@ berisi kunci pribadi — jangan bagikan ke siapa pun.
 - Tidak ada VPN yang bisa menjamin semua situs terblokir pasti tembus.
   Kalau satu server tidak tembus, coba server/negara lain dari penyedia
   yang sama.
+- **Video**: tidak semua situs bisa diekstrak, dan tidak ada jaminan
+  "semua situs". Yang didukung hanya video yang memang dikirim situs ke
+  browser sebagai file/stream biasa. Video ber-DRM (Netflix, Disney+,
+  dll.), video terenkripsi/diobfuscasi berat, dan video di balik paywall
+  atau login berbayar tidak bisa diekstrak dan tidak diakali — aplikasi
+  ini tidak membypass DRM maupun paywall.
 - Mode Tor butuh Orbot terpasang dan Tor berjalan di Orbot; aplikasi ini
   tidak membundel Tor.
 - DNS over HTTPS tidak diklaim: WebView Android tidak menyediakan API DoH
@@ -88,5 +130,5 @@ ringan di HP 32-bit.
 ## Lisensi
 
 Kode aplikasi ini berlisensi [MIT](LICENSE). Ikon antarmuka memakai
-[Lucide Icons](https://lucide.dev) berlisensi ISC. Library tunnel WireGuard
-dan AndroidX berlisensi Apache License 2.0. Rincian atribusi ada di LICENSE.
+[Lucide Icons](https://lucide.dev) berlisensi ISC. Library tunnel WireGuard,
+Media3 ExoPlayer, FilePicker, dan AndroidX berlisensi Apache License 2.0. Rincian atribusi ada di LICENSE.

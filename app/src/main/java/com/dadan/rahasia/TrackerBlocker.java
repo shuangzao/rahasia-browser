@@ -276,6 +276,7 @@ final class TrackerBlocker {
 
     private static volatile boolean enabled = true;
     private static volatile int blockedCount = 0;
+    private static volatile int popupBlockedCount = 0;
 
     private TrackerBlocker() {
     }
@@ -290,6 +291,14 @@ final class TrackerBlocker {
 
     static int blockedCount() {
         return blockedCount;
+    }
+
+    static int popupBlockedCount() {
+        return popupBlockedCount;
+    }
+
+    static void countPopupBlocked() {
+        popupBlockedCount++;
     }
 
     static void resetCount() {
@@ -314,13 +323,14 @@ final class TrackerBlocker {
         return isBlockedUrl(host, null, false);
     }
 
-    /** Counts each blocked request exactly once. */
-    static boolean isBlockedUrl(String host, String path, boolean mainFrame) {
-        if (!enabled || host == null || mainFrame) return false;
-        String h = host.toLowerCase();
-        String suffix = h;
+    /** True when host/path matches the ad list, without counting and
+     *  regardless of the on/off toggle. Used to keep ad streams out of
+     *  the detected-video list. */
+    static boolean isAdUrl(String host, String path) {
+        if (host == null) return false;
+        String suffix = host.toLowerCase();
         while (true) {
-            if (BLOCKED.contains(suffix)) { blockedCount++; return true; }
+            if (BLOCKED.contains(suffix)) return true;
             int dot = suffix.indexOf('.');
             if (dot < 0) break;
             suffix = suffix.substring(dot + 1);
@@ -329,9 +339,16 @@ final class TrackerBlocker {
         if (path != null) {
             String p = path.toLowerCase();
             for (String pattern : URL_PATTERNS) {
-                if (p.contains(pattern)) { blockedCount++; return true; }
+                if (p.contains(pattern)) return true;
             }
         }
+        return false;
+    }
+
+    /** Counts each blocked request exactly once. */
+    static boolean isBlockedUrl(String host, String path, boolean mainFrame) {
+        if (!enabled || host == null || mainFrame) return false;
+        if (isAdUrl(host, path)) { blockedCount++; return true; }
         return false;
     }
 }

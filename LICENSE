@@ -23,7 +23,8 @@ SOFTWARE.
 Catatan komponen pihak ketiga:
 - Library tunnel WireGuard (com.wireguard.android:tunnel) berlisensi
   Apache License 2.0, Copyright WireGuard LLC / Jason A. Donenfeld.
-- AndroidX berlisensi Apache License 2.0.
+- AndroidX, Media3 ExoPlayer, dan TutorialsAndroid FilePicker
+  (io.github.tutorialsandroid:filepicker) berlisensi Apache License 2.0.
 - Ikon antarmuka adalah Lucide Icons (https://lucide.dev), berlisensi ISC:
   Copyright (c) Lucide Contributors. Izin memakai, menyalin, mengubah, dan
   mendistribusikan ikon diberikan dengan syarat pemberitahuan hak cipta dan
