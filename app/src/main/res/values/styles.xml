@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Type + component styles. Spacing scale: 4/8/12/16/24dp. Radius: 16 buttons/cards-inner, 20 cards, 24 dialogs, pill address. -->
 <resources>
-    <style name="Text.Title"><item name="android:textColor">@color/text_primary</item><item name="android:textSize">24sp</item><item name="android:textStyle">bold</item><item name="android:letterSpacing">-0.01</item></style>
-    <style name="Text.Section"><item name="android:textColor">@color/text_primary</item><item name="android:textSize">16sp</item><item name="android:textStyle">bold</item></style>
-    <style name="Text.Body"><item name="android:textColor">@color/text_secondary</item><item name="android:textSize">14sp</item><item name="android:lineSpacingMultiplier">1.35</item></style>
-    <style name="Text.Caption"><item name="android:textColor">@color/text_tertiary</item><item name="android:textSize">12sp</item></style>
-    <style name="Text.Overline"><item name="android:textColor">@color/text_tertiary</item><item name="android:textSize">11sp</item><item name="android:textStyle">bold</item><item name="android:letterSpacing">0.12</item></style>
+    <style name="Text.Title" parent=""><item name="android:textColor">@color/text_primary</item><item name="android:textSize">24sp</item><item name="android:textStyle">bold</item><item name="android:letterSpacing">-0.01</item></style>
+    <style name="Text.Section" parent=""><item name="android:textColor">@color/text_primary</item><item name="android:textSize">16sp</item><item name="android:textStyle">bold</item></style>
+    <style name="Text.Body" parent=""><item name="android:textColor">@color/text_secondary</item><item name="android:textSize">14sp</item><item name="android:lineSpacingMultiplier">1.35</item></style>
+    <style name="Text.Caption" parent=""><item name="android:textColor">@color/text_tertiary</item><item name="android:textSize">12sp</item></style>
+    <style name="Text.Overline" parent=""><item name="android:textColor">@color/text_tertiary</item><item name="android:textSize">11sp</item><item name="android:textStyle">bold</item><item name="android:letterSpacing">0.12</item></style>
     <style name="PrimaryButton">
         <item name="android:layout_width">match_parent</item><item name="android:layout_height">52dp</item>
         <item name="android:layout_marginTop">12dp</item><item name="android:background">@drawable/btn_primary</item>
