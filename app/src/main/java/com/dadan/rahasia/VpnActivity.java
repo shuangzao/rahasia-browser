@@ -92,8 +92,17 @@ public class VpnActivity extends AppCompatActivity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int requestCode,
+                                           String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        StorageAccess.handlePermissionResult(this, requestCode, grantResults);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        StorageAccess.resumePending(this);
         refresh();
     }
 

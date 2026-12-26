@@ -132,3 +132,8 @@ ringan di HP 32-bit.
 Kode aplikasi ini berlisensi [MIT](LICENSE). Ikon antarmuka memakai
 [Lucide Icons](https://lucide.dev) berlisensi ISC. Library tunnel WireGuard,
 Media3 ExoPlayer, FilePicker, dan AndroidX berlisensi Apache License 2.0. Rincian atribusi ada di LICENSE.
+
+
+## v4.1
+
+Perbaikan file manager: setelah memberi izin "Akses semua file" di Pengaturan Android dan kembali ke aplikasi, file manager sekarang langsung terbuka sendiri (sebelumnya diam saja). Kalau izin ditolak atau dialog gagal dibuat, aplikasi menampilkan pesan jelas dan menawarkan folder aplikasi tanpa izin.
