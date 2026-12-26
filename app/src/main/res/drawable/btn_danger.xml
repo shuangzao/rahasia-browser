@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33FF8A75">
+    <item><shape android:shape="rectangle"><corners android:radius="16dp" />
+    <solid android:color="#2A1B1E" /><stroke android:width="1dp" android:color="#5A2E33" /></shape></item>
+</ripple>

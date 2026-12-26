@@ -12,16 +12,23 @@ logo, dan ikon adalah milik aplikasi ini sendiri.
 - **Mode rahasia selalu aktif**: riwayat tidak disimpan, cookie pihak ketiga
   ditolak, cache dimatikan, data dibersihkan saat keluar atau lewat menu
   "Bersihkan sekarang".
-- **Tab**: tab baru, pindah tab lewat tab switcher, tutup tab, angka jumlah
-  tab selalu terlihat.
-- **Bilah alamat + pencarian** (DuckDuckGo), info situs dari ikon gembok,
-  muat ulang dan beranda dari menu titik tiga.
+- **Tab**: tab baru, pindah tab lewat tab switcher kartu (ketuk kartu untuk
+  membuka, × untuk menutup), angka jumlah tab selalu terlihat.
+- **Bilah alamat + pencarian** (DuckDuckGo), info situs dari ikon gembok
+  (berubah warna untuk HTTPS/HTTP/beranda), ikon perisai ke halaman VPN,
+  bilah bawah kembali/maju/beranda/muat ulang/VPN, dan menu titik tiga
+  model grid tombol berwarna.
+- **Tampilan dasar hitam + aksen warna**: gradasi teal-ungu pada logo,
+  tombol, dan status VPN aktif; tanpa bar status yang mengganggu —
+  mode rahasia tetap aktif di belakang.
 - **Pemblokir pelacak/iklan** dari daftar host bawaan tertanam di aplikasi
   (tanpa unduhan diam-diam).
 - **VPN WireGuard** memakai library resmi open source
-  `com.wireguard.android:tunnel` (Apache-2.0). Impor file konfigurasi `.conf`
-  sendiri, nyala/mati lewat VpnService resmi Android, status jelas di layar
-  VPN dan di bilah status browser.
+  `com.wireguard.android:tunnel` (Apache-2.0). Halaman VPN interaktif:
+  tombol daya besar yang berubah warna + cincin berdenyut saat aktif, pil
+  status AKTIF/MATI, kartu konfigurasi (impor/hapus), panduan yang bisa
+  dibuka-tutup, tombol ke Proton VPN/Windscribe, dan kartu Tor dengan
+  tombol buka/pasang Orbot. Nyala/mati lewat VpnService resmi Android.
 - **Mode Tor** lewat Orbot (SOCKS5 127.0.0.1:9050) bila Orbot terpasang dan
   Tor berjalan; status ditampilkan jujur bila belum terpasang/belum jalan.
 
@@ -37,7 +44,7 @@ menjual data penggunanya. Cara gratis yang benar:
    gratis, lalu unduh file `.conf`.
 3. Di aplikasi ini, buka menu titik tiga → **VPN WireGuard** →
    **Impor file konfigurasi (.conf)**, pilih file itu.
-4. Ketuk **Nyalakan VPN**. Android akan meminta izin VPN — itu izin resmi
+4. Ketuk tombol daya besar (atau **Nyalakan VPN**). Android akan meminta izin VPN — itu izin resmi
    sistem, setujui saja.
 5. Status berubah menjadi **Aktif**, lalu buka situs yang ingin dikunjungi.
 

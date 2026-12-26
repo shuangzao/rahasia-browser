@@ -9,6 +9,8 @@ import android.net.VpnService;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.widget.Button;
+import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,9 +28,14 @@ public class VpnActivity extends AppCompatActivity {
     private static final int REQ_VPN_PERMISSION = 42;
 
     private TextView vpnStatus;
+    private TextView vpnHint;
+    private TextView vpnPill;
     private TextView configName;
     private TextView torStatus;
     private Button btnToggle;
+    private ImageView btnPower;
+    private View powerRing;
+    private boolean busy = false;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     @Override
@@ -37,9 +44,33 @@ public class VpnActivity extends AppCompatActivity {
         setContentView(R.layout.activity_vpn);
 
         vpnStatus = findViewById(R.id.vpnStatus);
+        vpnHint = findViewById(R.id.vpnHint);
+        vpnPill = findViewById(R.id.vpnPill);
         configName = findViewById(R.id.configName);
         torStatus = findViewById(R.id.torStatus);
         btnToggle = findViewById(R.id.btnToggleVpn);
+        btnPower = findViewById(R.id.btnPower);
+        powerRing = findViewById(R.id.powerRing);
+
+        findViewById(R.id.btnBackVpn).setOnClickListener(v -> finish());
+        btnPower.setOnClickListener(v -> {
+            pressAnim(v);
+            toggleVpn();
+        });
+        findViewById(R.id.guideHeader).setOnClickListener(v -> {
+            View body = findViewById(R.id.guideBody);
+            TextView chevron = findViewById(R.id.guideChevron);
+            boolean show = body.getVisibility() != View.VISIBLE;
+            body.setVisibility(show ? View.VISIBLE : View.GONE);
+            chevron.setText(show ? "\u25b4" : "\u25be");
+            if (show) {
+                body.setAlpha(0f);
+                body.animate().alpha(1f).setDuration(220).start();
+            }
+        });
+        findViewById(R.id.btnProton).setOnClickListener(v -> openUrl("https://protonvpn.com/"));
+        findViewById(R.id.btnWindscribe).setOnClickListener(v -> openUrl("https://windscribe.com/"));
+        findViewById(R.id.btnOrbot).setOnClickListener(v -> openOrbot());
 
         findViewById(R.id.btnImport).setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -48,22 +79,7 @@ public class VpnActivity extends AppCompatActivity {
             startActivityForResult(intent, REQ_IMPORT);
         });
 
-        btnToggle.setOnClickListener(v -> {
-            if (VpnManager.get(this).isUp()) {
-                setVpn(false);
-            } else if (!VpnManager.get(this).hasConfig()) {
-                Toast.makeText(this,
-                        "Impor file .conf dulu — panduannya ada di bawah",
-                        Toast.LENGTH_LONG).show();
-            } else {
-                Intent prepare = VpnService.prepare(this);
-                if (prepare != null) {
-                    startActivityForResult(prepare, REQ_VPN_PERMISSION);
-                } else {
-                    setVpn(true);
-                }
-            }
-        });
+        btnToggle.setOnClickListener(v -> toggleVpn());
 
         findViewById(R.id.btnDeleteConfig).setOnClickListener(v -> {
             if (VpnManager.get(this).isUp()) {
@@ -85,15 +101,81 @@ public class VpnActivity extends AppCompatActivity {
         refresh();
     }
 
+    private void pressAnim(View v) {
+        v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(90)
+                .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(140).start()).start();
+    }
+
+    private void toggleVpn() {
+        if (busy) return;
+        if (VpnManager.get(this).isUp()) {
+            setVpn(false);
+        } else if (!VpnManager.get(this).hasConfig()) {
+            Toast.makeText(this,
+                    "Impor file .conf dulu — panduannya ada di bawah",
+                    Toast.LENGTH_LONG).show();
+            View body = findViewById(R.id.guideBody);
+            body.setVisibility(View.VISIBLE);
+            ((TextView) findViewById(R.id.guideChevron)).setText("\u25b4");
+        } else {
+            Intent prepare = VpnService.prepare(this);
+            if (prepare != null) {
+                startActivityForResult(prepare, REQ_VPN_PERMISSION);
+            } else {
+                setVpn(true);
+            }
+        }
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "Tidak ada browser untuk membuka " + url,
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openOrbot() {
+        Intent launch = getPackageManager()
+                .getLaunchIntentForPackage("org.torproject.android");
+        if (launch != null) {
+            startActivity(launch);
+        } else {
+            openUrl("https://f-droid.org/packages/org.torproject.android/");
+        }
+    }
+
     private void refresh() {
         VpnManager vm = VpnManager.get(this);
         boolean up = vm.isUp();
-        vpnStatus.setText(up ? "Status: Aktif" : "Status: Mati");
+        vpnStatus.setText(up ? "VPN aktif" : "VPN mati");
+        vpnStatus.setTextColor(up ? 0xFF8FF5D8 : 0xFFFFFFFF);
+        vpnHint.setText(up
+                ? "Lalu lintasmu lewat terowongan WireGuard"
+                : "Ketuk tombol daya untuk menyalakan");
+        vpnPill.setText(up ? "AKTIF" : "MATI");
+        vpnPill.setBackgroundResource(up ? R.drawable.chip_pill : R.drawable.chip_pill_off);
+        vpnPill.setTextColor(up ? 0xFF8FF5D8 : 0xFF9FB0BE);
+        btnPower.setBackgroundResource(up ? R.drawable.power_on : R.drawable.power_off);
+        btnPower.setColorFilter(up ? 0xFF04120D : 0xFF9FB0BE);
+        powerRing.setVisibility(up ? View.VISIBLE : View.INVISIBLE);
+        if (up) {
+            powerRing.animate().cancel();
+            powerRing.setScaleX(1f); powerRing.setScaleY(1f); powerRing.setAlpha(1f);
+            powerRing.animate().scaleX(1.12f).scaleY(1.12f).alpha(0.35f)
+                    .setDuration(1100)
+                    .withEndAction(() -> { if (VpnManager.get(this).isUp()) refresh(); })
+                    .start();
+        } else {
+            powerRing.animate().cancel();
+        }
         btnToggle.setText(up ? "Matikan VPN" : "Nyalakan VPN");
         String name = vm.configDisplayName();
         configName.setText(name == null
-                ? "Konfigurasi: belum ada"
-                : "Konfigurasi: " + name);
+                ? "Belum ada konfigurasi — impor file .conf dari penyedia gratis"
+                : name);
 
         boolean orbot;
         try {
@@ -111,8 +193,10 @@ public class VpnActivity extends AppCompatActivity {
     }
 
     private void setVpn(boolean up) {
+        busy = true;
         btnToggle.setEnabled(false);
-        vpnStatus.setText(up ? "Status: menyambungkan…" : "Status: mematikan…");
+        vpnStatus.setText(up ? "Menyambungkan…" : "Mematikan…");
+        vpnHint.setText("Sebentar ya");
         io.execute(() -> {
             String error = null;
             try {
@@ -122,6 +206,7 @@ public class VpnActivity extends AppCompatActivity {
             }
             String finalError = error;
             runOnUiThread(() -> {
+                busy = false;
                 btnToggle.setEnabled(true);
                 refresh();
                 if (finalError != null) {
