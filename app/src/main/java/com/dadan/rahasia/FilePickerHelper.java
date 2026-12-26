@@ -94,7 +94,8 @@ final class FilePickerHelper {
             // and a wrapper made the dialog fail before it ever opened.
             // The window background/buttons are tinted after show() so it
             // still matches the black + mint design.
-            FilePickerDialog dialog = new FilePickerDialog(activity, properties);
+            FilePickerDialog dialog = new FilePickerDialog(activity, properties,
+                    R.style.Theme_Rahasia_FilePicker);
             dialog.setTitle(title);
             dialog.setPositiveBtnName("Pilih");
             dialog.setNegativeBtnName("Batal");
@@ -107,12 +108,6 @@ final class FilePickerHelper {
             if (dialog.getWindow() != null) {
                 dialog.getWindow().setBackgroundDrawableResource(R.drawable.dialog_bg);
             }
-            android.widget.Button positive =
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (positive != null) positive.setTextColor(0xFF34D399);
-            android.widget.Button negative =
-                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-            if (negative != null) negative.setTextColor(0xFFA7A7B3);
         } catch (Exception e) {
             String detail = e.getMessage() == null
                     ? e.getClass().getSimpleName() : e.getMessage();
