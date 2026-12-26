@@ -17,10 +17,14 @@ logo, dan ikon adalah milik aplikasi ini sendiri.
 - **Bilah alamat + pencarian** (DuckDuckGo), info situs dari ikon gembok
   (berubah warna untuk HTTPS/HTTP/beranda), ikon perisai ke halaman VPN,
   bilah bawah kembali/maju/beranda/muat ulang/VPN, dan menu titik tiga
-  model grid tombol berwarna.
-- **Tampilan dasar hitam + aksen warna**: gradasi teal-ungu pada logo,
-  tombol, dan status VPN aktif; tanpa bar status yang mengganggu —
+  model daftar dengan status tiap fitur.
+- **Tampilan dasar hitam + satu aksen**: sistem desain v3.0 dengan token
+  warna terpusat (dasar hitam, permukaan netral, satu aksen mint, violet
+  hanya untuk Tor), spasi kelipatan 4/8dp, radius konsisten, dan menu
+  model daftar seperti browser modern. Tanpa bar status yang mengganggu —
   mode rahasia tetap aktif di belakang.
+- **Ikon Lucide** (https://lucide.dev, lisensi ISC): semua ikon satu
+  keluarga gaya garis (stroke 2, ujung membulat), ukuran seragam.
 - **Ad blocker + pemblokir pelacak**: daftar host iklan/pelacak bawaan
   yang tertanam di aplikasi (ratusan host jaringan iklan, analitik, widget
   sosial, dan jaringan pop/push; tanpa unduhan diam-diam), diblokir di
@@ -31,7 +35,7 @@ logo, dan ikon adalah milik aplikasi ini sendiri.
   semua iklan pasti hilang.
 - **VPN WireGuard** memakai library resmi open source
   `com.wireguard.android:tunnel` (Apache-2.0). Halaman VPN interaktif:
-  tombol daya besar yang berubah warna + cincin berdenyut saat aktif, pil
+  tombol daya besar yang berubah warna saat aktif, pil
   status AKTIF/MATI, kartu konfigurasi (impor/hapus), panduan yang bisa
   dibuka-tutup, tombol ke Proton VPN/Windscribe, dan kartu Tor dengan
   tombol buka/pasang Orbot. Nyala/mati lewat VpnService resmi Android.
@@ -79,5 +83,6 @@ ringan di HP 32-bit.
 
 ## Lisensi
 
-Kode aplikasi ini berlisensi [MIT](LICENSE). Library tunnel WireGuard dan
-AndroidX berlisensi Apache License 2.0.
+Kode aplikasi ini berlisensi [MIT](LICENSE). Ikon antarmuka memakai
+[Lucide Icons](https://lucide.dev) berlisensi ISC. Library tunnel WireGuard
+dan AndroidX berlisensi Apache License 2.0. Rincian atribusi ada di LICENSE.

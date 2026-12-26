@@ -55,54 +55,56 @@ public class MainActivity extends AppCompatActivity {
     private static final String HOME_HTML =
             "<!DOCTYPE html><html lang='id'><head><meta charset='utf-8'>"
             + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-            + "<style>*{box-sizing:border-box}body{background:#000;color:#E8EEF2;"
-            + "font-family:sans-serif;margin:0;padding:52px 20px 40px;text-align:center;"
-            + "background-image:radial-gradient(circle at 20% 0%,rgba(47,191,155,.28),transparent 45%),"
-            + "radial-gradient(circle at 85% 12%,rgba(124,92,255,.30),transparent 45%)}"
-            + ".logo{width:82px;height:82px;margin:0 auto 16px;border-radius:26px;"
-            + "background:linear-gradient(135deg,#2FBF9B,#159B7C 55%,#7C5CFF);"
-            + "box-shadow:0 12px 34px rgba(47,191,155,.35);color:#04120D;"
-            + "font-size:42px;line-height:82px;font-weight:bold}"
-            + "h1{font-size:28px;margin:0 0 4px;letter-spacing:.2px}"
-            + ".accent{background:linear-gradient(90deg,#2FBF9B,#7C5CFF);"
-            + "-webkit-background-clip:text;background-clip:text;color:transparent}"
-            + "p{color:#9FB0BE;font-size:14px;margin:0 0 26px}"
-            + "form{max-width:460px;margin:0 auto}"
-            + "input{width:100%;padding:16px 22px;border-radius:30px;"
-            + "border:1px solid #2A343F;background:#10161D;color:#fff;font-size:16px;outline:none;"
-            + "box-shadow:0 8px 26px rgba(0,0,0,.55)}"
-            + "input:focus{border-color:#2FBF9B}"
-            + ".grid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;"
-            + "max-width:460px;margin:32px auto 0}"
-            + ".sc{width:72px;text-decoration:none;color:#C7D2DB;font-size:12px}"
-            + ".sc span{display:block;width:56px;height:56px;margin:0 auto 7px;"
-            + "border-radius:19px;color:#fff;font-size:22px;line-height:56px;font-weight:bold;"
-            + "box-shadow:0 8px 20px rgba(0,0,0,.5)}"
-            + ".sc:active span{transform:scale(.93)}"
-            + ".tips{max-width:460px;margin:34px auto 0;text-align:left;"
-            + "background:#0D1218;border:1px solid #22303C;border-radius:20px;padding:16px 18px}"
-            + ".tips b{color:#8FF5D8}.tips div{color:#C7D2DB;font-size:13px;margin:7px 0;line-height:1.45}"
-            + "</style></head><body>"
-            + "<div class='logo'>R</div>"
-            + "<h1>Rahasia <span class='accent'>Browser</span></h1>"
-            + "<p>Hitam, cepat, dan rahasia</p>"
+            + "<style>*{box-sizing:border-box}body{background:#000;color:#F4F4F5;"
+            + "font-family:sans-serif;margin:0;padding:64px 24px 40px}"
+            + ".wrap{max-width:440px;margin:0 auto}"
+            + ".mark{width:56px;height:56px;border:1px solid #1E5C46;background:#0B1F17;"
+            + "border-radius:18px;display:flex;align-items:center;justify-content:center;margin-bottom:20px}"
+            + "h1{font-size:26px;margin:0 0 6px;font-weight:700;letter-spacing:-.3px}"
+            + "p{color:#A7A7B3;font-size:14px;line-height:1.5;margin:0 0 28px}"
+            + "form{display:flex;align-items:center;gap:10px;background:#17171C;"
+            + "border:1px solid #26262E;border-radius:999px;padding:0 18px;height:52px}"
+            + "form:focus-within{border-color:#34D399}"
+            + "input{flex:1;background:none;border:0;outline:0;color:#F4F4F5;font-size:15px}"
+            + "input::placeholder{color:#6E6E7A}"
+            + ".label{color:#6E6E7A;font-size:11px;font-weight:700;letter-spacing:1.4px;margin:32px 4px 12px}"
+            + ".grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}"
+            + ".sc{text-decoration:none;color:#A7A7B3;font-size:11px;text-align:center;padding:10px 2px;border-radius:16px}"
+            + ".sc:active{background:#17171C}"
+            + ".sc span{display:flex;align-items:center;justify-content:center;width:48px;height:48px;"
+            + "margin:0 auto 8px;border-radius:50%;background:#17171C;border:1px solid #26262E;"
+            + "color:#F4F4F5;font-size:17px;font-weight:600}"
+            + ".note{margin-top:32px;background:#101013;border:1px solid #26262E;border-radius:20px;padding:16px}"
+            + ".note b{font-size:14px}.note div{color:#A7A7B3;font-size:13px;line-height:1.55;margin-top:6px}"
+            + ".dot{color:#34D399}"
+            + "</style></head><body><div class='wrap'>"
+            + "<div class='mark'><svg width='28' height='28' viewBox='0 0 24 24' fill='none' "
+            + "stroke='#34D399' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+            + "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/>"
+            + "<path d='m9 12 2 2 4-4' stroke='#F4F4F5'/></svg></div>"
+            + "<h1>Rahasia Browser</h1>"
+            + "<p>Mode rahasia selalu aktif. Riwayat tidak disimpan, "
+            + "pelacak dikenal diblokir.</p>"
             + "<form action='https://duckduckgo.com/' method='get'>"
+            + "<svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='#6E6E7A' "
+            + "stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='8'/>"
+            + "<path d='m21 21-4.3-4.3'/></svg>"
             + "<input name='q' placeholder='Telusuri web secara rahasia' autocomplete='off'>"
             + "</form>"
-            + "<div class='grid'>"
-            + "<a class='sc' href='https://duckduckgo.com/'><span style='background:linear-gradient(135deg,#DE5833,#B23A1F)'>D</span>DuckDuckGo</a>"
-            + "<a class='sc' href='https://id.wikipedia.org/'><span style='background:linear-gradient(135deg,#5B6B7A,#2E3B47)'>W</span>Wikipedia</a>"
-            + "<a class='sc' href='https://www.youtube.com/'><span style='background:linear-gradient(135deg,#FF3B30,#B31217)'>Y</span>YouTube</a>"
-            + "<a class='sc' href='https://github.com/'><span style='background:linear-gradient(135deg,#7C5CFF,#4B2FBF)'>G</span>GitHub</a>"
-            + "<a class='sc' href='https://protonvpn.com/'><span style='background:linear-gradient(135deg,#6D4AFF,#3B1FD1)'>P</span>Proton VPN</a>"
-            + "<a class='sc' href='https://windscribe.com/'><span style='background:linear-gradient(135deg,#2FBF9B,#117A63)'>W</span>Windscribe</a>"
-            + "<a class='sc' href='https://www.google.com/'><span style='background:linear-gradient(135deg,#4285F4,#1A56C4)'>G</span>Google</a>"
-            + "<a class='sc' href='https://id.quora.com/'><span style='background:linear-gradient(135deg,#B92B27,#7A1714)'>Q</span>Quora</a>"
+            + "<div class='label'>PINTASAN</div><div class='grid'>"
+            + "<a class='sc' href='https://duckduckgo.com/'><span>D</span>DuckDuckGo</a>"
+            + "<a class='sc' href='https://id.wikipedia.org/'><span>W</span>Wikipedia</a>"
+            + "<a class='sc' href='https://www.youtube.com/'><span>Y</span>YouTube</a>"
+            + "<a class='sc' href='https://github.com/'><span>G</span>GitHub</a>"
+            + "<a class='sc' href='https://protonvpn.com/'><span>P</span>Proton VPN</a>"
+            + "<a class='sc' href='https://windscribe.com/'><span>W</span>Windscribe</a>"
+            + "<a class='sc' href='https://www.google.com/'><span>G</span>Google</a>"
+            + "<a class='sc' href='https://id.quora.com/'><span>Q</span>Quora</a>"
             + "</div>"
-            + "<div class='tips'><b>Privasi kamu</b>"
-            + "<div>Riwayat tidak disimpan, cookie pihak ketiga ditolak, pelacak dikenal diblokir.</div>"
-            + "<div>Ketuk ikon perisai untuk VPN WireGuard dan Mode Tor.</div></div>"
-            + "</body></html>";
+            + "<div class='note'><b><span class='dot'>\u25cf</span> Privasi aktif</b>"
+            + "<div>Cookie pihak ketiga ditolak dan data dibersihkan saat keluar. "
+            + "Ketuk ikon perisai untuk VPN WireGuard dan Mode Tor.</div></div>"
+            + "</div></body></html>";
 
     private FrameLayout tabContainer;
     private EditText addressBar;
@@ -130,6 +132,9 @@ public class MainActivity extends AppCompatActivity {
         lockIcon = findViewById(R.id.lockIcon);
         btnBack = findViewById(R.id.btnBack);
         btnForward = findViewById(R.id.btnForward);
+        ((ImageView) findViewById(R.id.btnHome)).setColorFilter(0xFFF4F4F5);
+        ((ImageView) findViewById(R.id.btnReload)).setColorFilter(0xFFF4F4F5);
+        ((ImageView) findViewById(R.id.btnMenu)).setColorFilter(0xFFF4F4F5);
 
         CookieManager.getInstance().setAcceptCookie(true);
         TrackerBlocker.setEnabled(getSharedPreferences("rahasia", MODE_PRIVATE)
@@ -239,6 +244,8 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String u) {
                 if (view == current()) {
                     if (u != null && !u.startsWith("data:")) addressBar.setText(u);
+                    progress.animate().cancel();
+                    progress.setAlpha(1f);
                     progress.setVisibility(View.GONE);
                 }
                 updateChip();
@@ -248,8 +255,28 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 if (view != current()) return;
-                progress.setProgress(newProgress);
-                progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                if (newProgress >= 100) {
+                    progress.setProgress(100);
+                    progress.animate().alpha(0f).setDuration(180)
+                            .withEndAction(() -> {
+                                progress.animate().cancel();
+                    progress.setAlpha(1f);
+                    progress.setVisibility(View.GONE);
+                                progress.setAlpha(1f);
+                                progress.setProgress(0);
+                            }).start();
+                } else {
+                    progress.animate().cancel();
+                    progress.setAlpha(1f);
+                    progress.setVisibility(View.VISIBLE);
+                    int from = progress.getProgress();
+                    if (newProgress > from) {
+                        android.animation.ObjectAnimator.ofInt(progress, "progress", from, newProgress)
+                                .setDuration(160).start();
+                    } else {
+                        progress.setProgress(newProgress);
+                    }
+                }
             }
         });
 
@@ -286,49 +313,63 @@ public class MainActivity extends AppCompatActivity {
         switchTab(Math.min(index, tabs.size() - 1));
     }
 
-    /** Card tab switcher: tap card to open, x to close, big new-tab button. */
+    /** Card tab switcher: tap card to open, x to close, new-tab row. */
     private void showTabSwitcher() {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(14), dp(18), dp(18));
-        root.setBackgroundColor(0xFF000000);
+        root.setPadding(dp(20), dp(20), dp(20), dp(20));
         scroll.addView(root);
-
         AlertDialog dialog = new AlertDialog.Builder(this).setView(scroll).create();
 
         TextView title = new TextView(this);
-        title.setText("Tab (" + tabs.size() + ")");
-        title.setTextColor(Color.WHITE);
+        title.setText("Tab");
+        title.setTextColor(0xFFF4F4F5);
         title.setTextSize(20);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(title);
+        TextView sub = new TextView(this);
+        sub.setText(tabs.size() + " tab terbuka \u00b7 mode rahasia");
+        sub.setTextColor(0xFFA7A7B3);
+        sub.setTextSize(13);
+        sub.setPadding(0, dp(4), 0, dp(8));
+        root.addView(sub);
 
         for (int i = 0; i < tabs.size(); i++) {
             final int index = i;
             WebView w = tabs.get(i);
             String t = w.getTitle();
             String url = w.getUrl();
-            if (t == null || t.isEmpty() || url == null || url.startsWith("data:")) {
+            boolean home = url == null || url.startsWith("data:");
+            if (t == null || t.isEmpty() || home) {
                 t = "Tab baru";
                 url = "Beranda Rahasia Browser";
             }
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(dp(16), dp(14), dp(8), dp(14));
-            card.setBackgroundResource(R.drawable.card_bg);
+            card.setPadding(dp(14), dp(12), dp(6), dp(12));
+            card.setBackgroundResource(i == currentTab
+                    ? R.drawable.icon_tile_accent : R.drawable.row_bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(12);
+            lp.topMargin = dp(8);
             card.setLayoutParams(lp);
 
-            TextView dot = new TextView(this);
-            dot.setText(i == currentTab ? "\u25cf" : "\u25cb");
-            dot.setTextColor(i == currentTab ? 0xFF2FBF9B : 0xFF5B6B7A);
-            dot.setTextSize(16);
-            card.addView(dot);
+            ImageView fav = new ImageView(this);
+            fav.setLayoutParams(new LinearLayout.LayoutParams(dp(36), dp(36)));
+            fav.setBackgroundResource(R.drawable.icon_tile);
+            fav.setPadding(dp(8), dp(8), dp(8), dp(8));
+            Bitmap icon = w.getFavicon();
+            if (icon != null && !home) {
+                fav.setImageBitmap(icon);
+                fav.setPadding(dp(6), dp(6), dp(6), dp(6));
+            } else {
+                fav.setImageResource(R.drawable.ic_globe);
+                fav.setColorFilter(i == currentTab ? 0xFF34D399 : 0xFFA7A7B3);
+            }
+            card.addView(fav);
 
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
@@ -338,31 +379,33 @@ public class MainActivity extends AppCompatActivity {
             texts.setLayoutParams(tp);
             TextView tt = new TextView(this);
             tt.setText(t);
-            tt.setTextColor(Color.WHITE);
+            tt.setTextColor(0xFFF4F4F5);
             tt.setTextSize(15);
+            tt.setTypeface(null, android.graphics.Typeface.BOLD);
             tt.setMaxLines(1);
             tt.setEllipsize(android.text.TextUtils.TruncateAt.END);
             TextView uu = new TextView(this);
             uu.setText(url);
-            uu.setTextColor(0xFF9FB0BE);
+            uu.setTextColor(0xFFA7A7B3);
             uu.setTextSize(12);
             uu.setMaxLines(1);
             uu.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            uu.setPadding(0, dp(2), 0, 0);
             texts.addView(tt);
             texts.addView(uu);
             card.addView(texts);
 
             ImageView close = new ImageView(this);
-            close.setImageResource(R.drawable.ic_close);
-            close.setColorFilter(0xFF9FB0BE);
-            close.setPadding(dp(10), dp(10), dp(10), dp(10));
+            close.setImageResource(R.drawable.ic_x);
+            close.setColorFilter(0xFFA7A7B3);
+            close.setPadding(dp(12), dp(12), dp(12), dp(12));
             close.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+            close.setContentDescription("Tutup tab");
             close.setOnClickListener(v -> {
                 dialog.dismiss();
                 closeTab(index);
             });
             card.addView(close);
-
             card.setOnClickListener(v -> {
                 dialog.dismiss();
                 switchTab(index);
@@ -370,27 +413,52 @@ public class MainActivity extends AppCompatActivity {
             root.addView(card);
         }
 
-        android.widget.Button newTabBtn = new android.widget.Button(this);
-        newTabBtn.setText("+  Tab baru");
-        newTabBtn.setAllCaps(false);
-        newTabBtn.setTextColor(0xFF04120D);
-        newTabBtn.setTextSize(16);
-        newTabBtn.setTypeface(null, android.graphics.Typeface.BOLD);
-        newTabBtn.setBackgroundResource(R.drawable.btn_primary);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+        LinearLayout newRow = menuRow(R.drawable.ic_plus, "Tab baru", 0xFF34D399, null);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
-        bp.topMargin = dp(16);
-        newTabBtn.setLayoutParams(bp);
-        newTabBtn.setOnClickListener(v -> {
+        np.topMargin = dp(16);
+        newRow.setLayoutParams(np);
+        newRow.setBackgroundResource(R.drawable.row_ripple);
+        newRow.setOnClickListener(v -> {
             dialog.dismiss();
             newTab(null);
         });
-        root.addView(newTabBtn);
+        root.addView(newRow);
 
         dialog.show();
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.dialog_bg);
         }
+    }
+
+    /** One clean list row: Lucide icon, label, optional trailing status text. */
+    private LinearLayout menuRow(int iconRes, String label, int iconTint, String trailing) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), 0, dp(14), 0);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(iconTint);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(22), dp(22)));
+        row.addView(icon);
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextColor(0xFFF4F4F5);
+        text.setTextSize(15);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        tp.leftMargin = dp(14);
+        text.setLayoutParams(tp);
+        row.addView(text);
+        if (trailing != null) {
+            TextView tr = new TextView(this);
+            tr.setText(trailing);
+            tr.setTextColor(0xFFA7A7B3);
+            tr.setTextSize(13);
+            row.addView(tr);
+        }
+        return row;
     }
 
     private int dp(int value) {
@@ -450,27 +518,27 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateChip() {
         boolean vpn = VpnManager.get(this).isUp();
-        btnShield.setColorFilter(vpn || torEnabled ? 0xFF2FBF9B : 0xFF7E8B98);
+        btnShield.setColorFilter(vpn || torEnabled ? 0xFF34D399 : 0xFFA7A7B3);
         ImageView vpnBar = findViewById(R.id.btnVpnBar);
-        if (vpnBar != null) vpnBar.setColorFilter(vpn ? 0xFF2FBF9B : 0xFFE8EEF2);
+        if (vpnBar != null) vpnBar.setColorFilter(vpn ? 0xFF34D399 : 0xFFF4F4F5);
         btnTabs.setText(String.valueOf(Math.max(1, tabs.size())));
         WebView w = current();
         String url = w == null ? null : w.getUrl();
         if (url == null || url.startsWith("data:")) {
-            lockIcon.setImageResource(R.drawable.ic_shield);
-            lockIcon.setColorFilter(0xFF2FBF9B);
+            lockIcon.setImageResource(R.drawable.ic_shield_check);
+            lockIcon.setColorFilter(0xFF34D399);
         } else if (url.startsWith("https://")) {
             lockIcon.setImageResource(R.drawable.ic_lock);
-            lockIcon.setColorFilter(0xFF2FBF9B);
+            lockIcon.setColorFilter(0xFF34D399);
         } else {
             lockIcon.setImageResource(R.drawable.ic_lock_open);
-            lockIcon.setColorFilter(0xFFFFB020);
+            lockIcon.setColorFilter(0xFFFBBF24);
         }
         if (btnBack != null) {
             boolean canBack = w != null && w.canGoBack();
             boolean canFwd = w != null && w.canGoForward();
-            btnBack.setColorFilter(canBack ? 0xFFE8EEF2 : 0xFF46525E);
-            btnForward.setColorFilter(canFwd ? 0xFFE8EEF2 : 0xFF46525E);
+            btnBack.setColorFilter(canBack ? 0xFFF4F4F5 : 0xFF3F3F4A);
+            btnForward.setColorFilter(canFwd ? 0xFFF4F4F5 : 0xFF3F3F4A);
         }
     }
 
@@ -478,81 +546,63 @@ public class MainActivity extends AppCompatActivity {
         ScrollView scroll = new ScrollView(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(16), dp(18), dp(18));
-        root.setBackgroundColor(0xFF000000);
+        root.setPadding(dp(12), dp(16), dp(12), dp(12));
         scroll.addView(root);
         AlertDialog dialog = new AlertDialog.Builder(this).setView(scroll).create();
 
         boolean vpn = VpnManager.get(this).isUp();
         TextView status = new TextView(this);
         status.setText("Mode rahasia aktif"
-                + (vpn ? "  \u2022  VPN aktif" : "")
-                + (torEnabled ? "  \u2022  Tor aktif" : "")
-                + "\nAd blocker " + (TrackerBlocker.isEnabled() ? "nyala" : "mati")
-                + " \u2022 " + TrackerBlocker.blockedCount()
-                + " iklan/pelacak diblokir sesi ini");
-        status.setTextColor(0xFF8FF5D8);
-        status.setTextSize(14);
+                + (vpn ? " \u00b7 VPN aktif" : "")
+                + (torEnabled ? " \u00b7 Tor aktif" : ""));
+        status.setTextColor(0xFF34D399);
+        status.setTextSize(13);
         status.setTypeface(null, android.graphics.Typeface.BOLD);
+        status.setPadding(dp(14), 0, dp(14), dp(2));
         root.addView(status);
+        TextView sub = new TextView(this);
+        sub.setText("Ad blocker " + (TrackerBlocker.isEnabled() ? "nyala" : "mati")
+                + " \u00b7 " + TrackerBlocker.blockedCount() + " diblokir sesi ini");
+        sub.setTextColor(0xFFA7A7B3);
+        sub.setTextSize(13);
+        sub.setPadding(dp(14), 0, dp(14), dp(12));
+        root.addView(sub);
 
-        // label, icon, tint, action id
+        // label, Lucide icon, tint, trailing, action id
         Object[][] items = {
-                {"Tab baru", R.drawable.ic_plus, 0xFF2FBF9B, 1},
-                {"Muat ulang", R.drawable.ic_refresh, 0xFF7C5CFF, 2},
-                {"Beranda", R.drawable.ic_home, 0xFFFFB020, 3},
-                {"VPN WireGuard", R.drawable.ic_shield, 0xFF2FBF9B, 4},
-                {torEnabled ? "Matikan Tor" : "Mode Tor (Orbot)", R.drawable.ic_onion, 0xFFB388FF, 5},
-                {"Bersihkan sekarang", R.drawable.ic_broom, 0xFF4FC3F7, 6},
-                {"Info situs", R.drawable.ic_lock, 0xFF8FF5D8, 8},
-                {TrackerBlocker.isEnabled() ? "Matikan ad blocker" : "Nyalakan ad blocker",
-                        R.drawable.ic_shield, 0xFFFFB020, 9},
-                {"Keluar & bersihkan", R.drawable.ic_exit, 0xFFFF8A75, 7},
+                {"Tab baru", R.drawable.ic_plus, 0xFFF4F4F5, null, 1},
+                {"Muat ulang", R.drawable.ic_rotate_cw, 0xFFF4F4F5, null, 2},
+                {"Beranda", R.drawable.ic_house, 0xFFF4F4F5, null, 3},
+                {"VPN WireGuard", R.drawable.ic_shield, vpn ? 0xFF34D399 : 0xFFF4F4F5,
+                        vpn ? "Aktif" : "Mati", 4},
+                {torEnabled ? "Matikan Tor" : "Mode Tor (Orbot)", R.drawable.ic_orbit,
+                        torEnabled ? 0xFFA78BFA : 0xFFF4F4F5, torEnabled ? "Aktif" : null, 5},
+                {"Ad blocker", R.drawable.ic_ban, 0xFFF4F4F5,
+                        TrackerBlocker.isEnabled() ? "Nyala" : "Mati", 9},
+                {"Info situs", R.drawable.ic_info, 0xFFF4F4F5, null, 8},
+                {"Bersihkan sekarang", R.drawable.ic_eraser, 0xFFF4F4F5, null, 6},
+                {"Keluar & bersihkan", R.drawable.ic_log_out, 0xFFF87171, null, 7},
         };
-        for (int row = 0; row < items.length; row += 2) {
-            LinearLayout line = new LinearLayout(this);
-            line.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(12);
-            line.setLayoutParams(lp);
-            for (int col = 0; col < 2 && row + col < items.length; col++) {
-                Object[] item = items[row + col];
-                LinearLayout cell = new LinearLayout(this);
-                cell.setOrientation(LinearLayout.VERTICAL);
-                cell.setGravity(Gravity.CENTER);
-                cell.setPadding(dp(10), dp(16), dp(10), dp(14));
-                cell.setBackgroundResource(R.drawable.card_bg);
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                if (col == 0) cp.rightMargin = dp(6); else cp.leftMargin = dp(6);
-                cell.setLayoutParams(cp);
-                ImageView icon = new ImageView(this);
-                icon.setImageResource((Integer) item[1]);
-                icon.setColorFilter((Integer) item[2]);
-                icon.setLayoutParams(new LinearLayout.LayoutParams(dp(30), dp(30)));
-                cell.addView(icon);
-                TextView label = new TextView(this);
-                label.setText((String) item[0]);
-                label.setTextColor(Color.WHITE);
-                label.setTextSize(13);
-                label.setGravity(Gravity.CENTER);
-                label.setPadding(0, dp(8), 0, 0);
-                cell.addView(label);
-                final int action = (Integer) item[3];
-                cell.setOnClickListener(v -> {
-                    dialog.dismiss();
-                    onMenuAction(action);
-                });
-                line.addView(cell);
+        for (Object[] item : items) {
+            LinearLayout row = menuRow((Integer) item[1], (String) item[0],
+                    (Integer) item[2], (String) item[3]);
+            if ((Integer) item[2] == 0xFFF87171) {
+                ((TextView) row.getChildAt(1)).setTextColor(0xFFF87171);
             }
-            root.addView(line);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+            row.setBackgroundResource(R.drawable.row_ripple);
+            final int action = (Integer) item[4];
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                onMenuAction(action);
+            });
+            root.addView(row);
         }
 
         dialog.show();
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.dialog_bg);
         }
     }
 

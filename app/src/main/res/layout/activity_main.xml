@@ -1,59 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/bg_gradient" android:orientation="vertical">
+    android:background="@color/bg" android:orientation="vertical">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="60dp"
+    <!-- Chrome pattern: address pill + tab count + overflow -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
         android:gravity="center_vertical" android:orientation="horizontal"
-        android:paddingStart="10dp" android:paddingEnd="2dp">
-        <LinearLayout android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1"
+        android:paddingStart="12dp" android:paddingEnd="4dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
             android:background="@drawable/address_bg" android:gravity="center_vertical"
-            android:orientation="horizontal" android:paddingStart="12dp" android:paddingEnd="6dp">
+            android:orientation="horizontal" android:paddingStart="14dp" android:paddingEnd="6dp">
             <ImageView android:id="@+id/lockIcon" android:layout_width="20dp" android:layout_height="20dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Info situs" android:padding="2dp" android:src="@drawable/ic_lock" />
+                android:contentDescription="Info situs" android:src="@drawable/ic_shield_check" />
             <EditText android:id="@+id/addressBar" android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_marginStart="6dp" android:layout_weight="1" android:background="@null"
+                android:layout_marginStart="10dp" android:layout_weight="1" android:background="@null"
                 android:hint="Telusuri atau ketik URL" android:imeOptions="actionGo"
                 android:inputType="textUri" android:maxLines="1" android:selectAllOnFocus="true"
-                android:textColor="#FFFFFF" android:textColorHint="#7E8B98" android:textSize="15sp" />
-            <ImageView android:id="@+id/btnShield" android:layout_width="34dp" android:layout_height="34dp"
+                android:textColor="@color/text_primary" android:textColorHint="@color/text_tertiary"
+                android:textSize="15sp" />
+            <ImageView android:id="@+id/btnShield" android:layout_width="36dp" android:layout_height="36dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="VPN dan privasi" android:padding="6dp" android:src="@drawable/ic_shield" />
+                android:contentDescription="VPN dan privasi" android:padding="8dp"
+                android:src="@drawable/ic_shield" />
         </LinearLayout>
-        <TextView android:id="@+id/btnTabs" android:layout_width="32dp" android:layout_height="32dp"
-            android:layout_marginStart="10dp" android:background="@drawable/tab_count_bg"
-            android:gravity="center" android:text="1" android:textColor="#8FF5D8"
-            android:textSize="13sp" android:textStyle="bold" />
-        <TextView android:id="@+id/btnMenu" android:layout_width="44dp" android:layout_height="match_parent"
-            android:background="?android:attr/selectableItemBackgroundBorderless" android:gravity="center"
-            android:text="⋮" android:textColor="#E8EEF2" android:textSize="24sp" />
+        <TextView android:id="@+id/btnTabs" android:layout_width="24dp" android:layout_height="24dp"
+            android:layout_marginStart="14dp" android:background="@drawable/tab_count_bg"
+            android:contentDescription="Tab" android:gravity="center" android:text="1"
+            android:textColor="@color/text_primary" android:textSize="12sp" android:textStyle="bold" />
+        <ImageView android:id="@+id/btnMenu" android:layout_width="48dp" android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Menu" android:padding="13dp"
+            android:src="@drawable/ic_ellipsis_vertical" />
     </LinearLayout>
 
-    <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent" android:layout_height="3dp" android:max="100"
-        android:progressDrawable="@drawable/progress_bar" android:visibility="gone" />
+    <!-- Content + loading overlay: progress floats on top, never shifts the page -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1">
+        <FrameLayout android:id="@+id/tabContainer" android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+        <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="2dp"
+            android:layout_gravity="top" android:max="100"
+            android:progressDrawable="@drawable/progress_bar" android:visibility="gone" />
+    </FrameLayout>
 
-    <FrameLayout android:id="@+id/tabContainer" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1" />
+    <View android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="@color/outline" />
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="58dp"
-        android:background="#070A0D" android:gravity="center" android:orientation="horizontal"
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:background="@color/bg" android:gravity="center" android:orientation="horizontal"
         android:paddingStart="8dp" android:paddingEnd="8dp">
         <ImageView android:id="@+id/btnBack" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Kembali" android:padding="15dp" android:src="@drawable/ic_back" />
+            android:contentDescription="Kembali" android:padding="16dp" android:src="@drawable/ic_arrow_left" />
         <ImageView android:id="@+id/btnForward" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Maju" android:padding="15dp" android:src="@drawable/ic_forward" />
+            android:contentDescription="Maju" android:padding="16dp" android:src="@drawable/ic_arrow_right" />
         <ImageView android:id="@+id/btnHome" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Beranda" android:padding="15dp" android:src="@drawable/ic_home" />
+            android:contentDescription="Beranda" android:padding="16dp" android:src="@drawable/ic_house" />
         <ImageView android:id="@+id/btnReload" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Muat ulang" android:padding="15dp" android:src="@drawable/ic_refresh" />
+            android:contentDescription="Muat ulang" android:padding="16dp" android:src="@drawable/ic_rotate_cw" />
         <ImageView android:id="@+id/btnVpnBar" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="VPN" android:padding="15dp" android:src="@drawable/ic_shield" />
+            android:contentDescription="VPN" android:padding="16dp" android:src="@drawable/ic_shield" />
     </LinearLayout>
 </LinearLayout>

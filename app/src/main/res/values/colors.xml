@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Design tokens v3.0: black base, one accent (mint), one secondary (violet, Tor only) -->
 <resources>
-    <color name="ic_launcher_background">#101418</color>
+    <color name="bg">#000000</color>
+    <color name="surface">#101013</color>
+    <color name="surface2">#17171C</color>
+    <color name="surface3">#1F1F26</color>
+    <color name="outline">#26262E</color>
+    <color name="outline_strong">#34343F</color>
+    <color name="text_primary">#F4F4F5</color>
+    <color name="text_secondary">#A7A7B3</color>
+    <color name="text_tertiary">#6E6E7A</color>
+    <color name="accent">#34D399</color>
+    <color name="accent_dim">#123B2C</color>
+    <color name="accent_on">#04120C</color>
+    <color name="violet">#A78BFA</color>
+    <color name="warning">#FBBF24</color>
+    <color name="danger">#F87171</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>

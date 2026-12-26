@@ -34,7 +34,6 @@ public class VpnActivity extends AppCompatActivity {
     private TextView torStatus;
     private Button btnToggle;
     private ImageView btnPower;
-    private View powerRing;
     private boolean busy = false;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
@@ -50,8 +49,9 @@ public class VpnActivity extends AppCompatActivity {
         torStatus = findViewById(R.id.torStatus);
         btnToggle = findViewById(R.id.btnToggleVpn);
         btnPower = findViewById(R.id.btnPower);
-        powerRing = findViewById(R.id.powerRing);
 
+        ((ImageView) findViewById(R.id.btnBackVpn)).setColorFilter(0xFFF4F4F5);
+        ((ImageView) findViewById(R.id.guideChevron)).setColorFilter(0xFFA7A7B3);
         findViewById(R.id.btnBackVpn).setOnClickListener(v -> finish());
         btnPower.setOnClickListener(v -> {
             pressAnim(v);
@@ -59,10 +59,11 @@ public class VpnActivity extends AppCompatActivity {
         });
         findViewById(R.id.guideHeader).setOnClickListener(v -> {
             View body = findViewById(R.id.guideBody);
-            TextView chevron = findViewById(R.id.guideChevron);
+            ImageView chevron = findViewById(R.id.guideChevron);
+            chevron.setColorFilter(0xFFA7A7B3);
             boolean show = body.getVisibility() != View.VISIBLE;
             body.setVisibility(show ? View.VISIBLE : View.GONE);
-            chevron.setText(show ? "\u25b4" : "\u25be");
+            chevron.animate().rotation(show ? 180f : 0f).setDuration(180).start();
             if (show) {
                 body.setAlpha(0f);
                 body.animate().alpha(1f).setDuration(220).start();
@@ -117,7 +118,7 @@ public class VpnActivity extends AppCompatActivity {
                     Toast.LENGTH_LONG).show();
             View body = findViewById(R.id.guideBody);
             body.setVisibility(View.VISIBLE);
-            ((TextView) findViewById(R.id.guideChevron)).setText("\u25b4");
+            ((ImageView) findViewById(R.id.guideChevron)).setRotation(180f);
         } else {
             Intent prepare = VpnService.prepare(this);
             if (prepare != null) {
@@ -151,26 +152,15 @@ public class VpnActivity extends AppCompatActivity {
         VpnManager vm = VpnManager.get(this);
         boolean up = vm.isUp();
         vpnStatus.setText(up ? "VPN aktif" : "VPN mati");
-        vpnStatus.setTextColor(up ? 0xFF8FF5D8 : 0xFFFFFFFF);
+        vpnStatus.setTextColor(up ? 0xFF34D399 : 0xFFF4F4F5);
         vpnHint.setText(up
                 ? "Lalu lintasmu lewat terowongan WireGuard"
                 : "Ketuk tombol daya untuk menyalakan");
         vpnPill.setText(up ? "AKTIF" : "MATI");
         vpnPill.setBackgroundResource(up ? R.drawable.chip_pill : R.drawable.chip_pill_off);
-        vpnPill.setTextColor(up ? 0xFF8FF5D8 : 0xFF9FB0BE);
+        vpnPill.setTextColor(up ? 0xFF34D399 : 0xFFA7A7B3);
         btnPower.setBackgroundResource(up ? R.drawable.power_on : R.drawable.power_off);
-        btnPower.setColorFilter(up ? 0xFF04120D : 0xFF9FB0BE);
-        powerRing.setVisibility(up ? View.VISIBLE : View.INVISIBLE);
-        if (up) {
-            powerRing.animate().cancel();
-            powerRing.setScaleX(1f); powerRing.setScaleY(1f); powerRing.setAlpha(1f);
-            powerRing.animate().scaleX(1.12f).scaleY(1.12f).alpha(0.35f)
-                    .setDuration(1100)
-                    .withEndAction(() -> { if (VpnManager.get(this).isUp()) refresh(); })
-                    .start();
-        } else {
-            powerRing.animate().cancel();
-        }
+        btnPower.setColorFilter(up ? 0xFF34D399 : 0xFF6E6E7A);
         btnToggle.setText(up ? "Matikan VPN" : "Nyalakan VPN");
         String name = vm.configDisplayName();
         configName.setText(name == null
@@ -186,7 +176,7 @@ public class VpnActivity extends AppCompatActivity {
         }
         torStatus.setText(orbot
                 ? "Orbot terpasang. Buka Orbot, ketuk Mulai sampai Tor tersambung, "
-                  + "lalu kembali ke browser dan nyalakan Mode Tor dari menu ⋮."
+                  + "lalu kembali ke browser dan nyalakan Mode Tor dari menu titik tiga."
                 : "Orbot belum terpasang. Pasang Orbot (gratis, open source) dari "
                   + "Play Store atau F-Droid untuk memakai Mode Tor. "
                   + "Tanpa Orbot, Mode Tor tidak bisa aktif.");
