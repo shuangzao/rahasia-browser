@@ -1,31 +1,70 @@
 # Rahasia Browser
 
-Browser private Android (Java + XML, ringan, universal armeabi-v7a + arm64-v8a)
-dengan klien VPN WireGuard open source dan mode Tor lewat Orbot.
+Browser private Android yang ringan (Java + XML native, universal
+armeabi-v7a + arm64-v8a) dengan klien VPN WireGuard open source dan mode Tor
+lewat Orbot. Tata letaknya mengikuti pola browser modern: bilah alamat
+membulat dengan ikon gembok, ikon tab berangka, tab switcher, menu titik
+tiga, dan halaman beranda dengan kotak pencarian + pintasan situs. Nama,
+logo, dan ikon adalah milik aplikasi ini sendiri.
 
 ## Fitur
 
-- Mode rahasia selalu aktif: riwayat tidak disimpan, cookie pihak ketiga
+- **Mode rahasia selalu aktif**: riwayat tidak disimpan, cookie pihak ketiga
   ditolak, cache dimatikan, data dibersihkan saat keluar atau lewat menu
   "Bersihkan sekarang".
-- Bilah alamat + pencarian (DuckDuckGo), kembali/maju/muat ulang/beranda.
-- Pemblokir pelacak/iklan dari daftar host bawaan tertanam di aplikasi.
-- VPN WireGuard memakai library resmi open source
+- **Tab**: tab baru, pindah tab lewat tab switcher, tutup tab, angka jumlah
+  tab selalu terlihat.
+- **Bilah alamat + pencarian** (DuckDuckGo), info situs dari ikon gembok,
+  muat ulang dan beranda dari menu titik tiga.
+- **Pemblokir pelacak/iklan** dari daftar host bawaan tertanam di aplikasi
+  (tanpa unduhan diam-diam).
+- **VPN WireGuard** memakai library resmi open source
   `com.wireguard.android:tunnel` (Apache-2.0). Impor file konfigurasi `.conf`
-  sendiri, nyala/mati lewat VpnService resmi Android.
-- Mode Tor lewat Orbot (SOCKS5 127.0.0.1:9050) bila Orbot terpasang dan Tor
-  berjalan; status ditampilkan jujur bila belum.
+  sendiri, nyala/mati lewat VpnService resmi Android, status jelas di layar
+  VPN dan di bilah status browser.
+- **Mode Tor** lewat Orbot (SOCKS5 127.0.0.1:9050) bila Orbot terpasang dan
+  Tor berjalan; status ditampilkan jujur bila belum terpasang/belum jalan.
 
-## VPN gratis yang aman
+## Cara dapat VPN gratis yang aman
 
-Tidak ada server VPN yang dibundel. Buat akun gratis di Proton VPN atau
-Windscribe, unduh konfigurasi WireGuard `.conf` dari situsnya, impor di
-aplikasi ini (panduan lengkap ada di layar VPN). Tidak ada jaminan semua
-situs terblokir pasti tembus; coba server lain bila satu server gagal.
+Tidak ada server VPN yang dibundel di aplikasi ini, karena server VPN gratis
+tanpa batas yang aman dan sah tidak ada — VPN gratis abal-abal biasanya
+menjual data penggunanya. Cara gratis yang benar:
+
+1. Buat akun gratis di [Proton VPN](https://protonvpn.com) atau
+   [Windscribe](https://windscribe.com).
+2. Di situsnya, buka menu unduhan/konfigurasi WireGuard, pilih server
+   gratis, lalu unduh file `.conf`.
+3. Di aplikasi ini, buka menu titik tiga → **VPN WireGuard** →
+   **Impor file konfigurasi (.conf)**, pilih file itu.
+4. Ketuk **Nyalakan VPN**. Android akan meminta izin VPN — itu izin resmi
+   sistem, setujui saja.
+5. Status berubah menjadi **Aktif**, lalu buka situs yang ingin dikunjungi.
+
+Panduan yang sama juga ada di dalam aplikasi pada layar VPN. File `.conf`
+berisi kunci pribadi — jangan bagikan ke siapa pun.
+
+## Batas jujur
+
+- Tidak ada VPN yang bisa menjamin semua situs terblokir pasti tembus.
+  Kalau satu server tidak tembus, coba server/negara lain dari penyedia
+  yang sama.
+- Mode Tor butuh Orbot terpasang dan Tor berjalan di Orbot; aplikasi ini
+  tidak membundel Tor.
+- DNS over HTTPS tidak diklaim: WebView Android tidak menyediakan API DoH
+  yang bisa diterapkan aplikasi ini dengan benar. Saat VPN WireGuard aktif,
+  DNS mengikuti konfigurasi `.conf` penyedia.
 
 ## Build
 
-GitHub Actions (`.github/workflows/build-apk.yml`): JDK 17 + Gradle cache,
-`assembleDebug`, lalu verifikasi APK universal (lib armeabi-v7a + arm64-v8a),
-`aapt dump badging`, dan `apksigner verify`. Artefak: `rahasia-browser.apk`
-(debug-signed).
+Build resmi lewat GitHub Actions (`.github/workflows/build-apk.yml`):
+JDK 17 + cache Gradle, satu job, `gradle assembleDebug`, lalu verifikasi APK
+universal (lib armeabi-v7a + arm64-v8a), `aapt dump badging`, dan
+`apksigner verify`. Artefak hasil: `rahasia-browser.apk` (debug-signed).
+Min SDK 24, target SDK 35, tanpa Kotlin/Compose agar build cepat dan APK
+ringan di HP 32-bit.
+
+## Lisensi
+
+Kode aplikasi ini berlisensi [MIT](LICENSE). Library tunnel WireGuard dan
+AndroidX berlisensi Apache License 2.0.
