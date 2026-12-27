@@ -283,7 +283,7 @@ public class MainActivity extends AppCompatActivity {
             WebSettingsCompat.setForceDark(s, prefs.getBoolean("force_dark", false)
                     ? WebSettingsCompat.FORCE_DARK_ON : WebSettingsCompat.FORCE_DARK_OFF);
         }
-        webView.setDownloadListener((url, ua, disposition, mime, len) -> startDownload(url, ua, disposition, mime));
+        webView.setDownloadListener((dlUrl, ua, disposition, mime, len) -> startDownload(dlUrl, ua, disposition, mime));
         webView.setOnLongClickListener(v -> { showContextMenu(webView); return true; });
 
         webView.setWebViewClient(new WebViewClient() {
