@@ -28,6 +28,31 @@ import android.view.Gravity;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.Manifest;
+import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
+import android.os.Build;
+import android.os.Environment;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.ViewGroup;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.PermissionRequest;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.widget.ArrayAdapter;
+import android.widget.ListView;
+import android.widget.PopupWindow;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.webkit.WebSettingsCompat;
 
 import org.json.JSONArray;
 
@@ -89,7 +114,7 @@ public class MainActivity extends AppCompatActivity {
             + "stroke='#34D399' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
             + "<path d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/>"
             + "<path d='m9 12 2 2 4-4' stroke='#F4F4F5'/></svg></div>"
-            + "<h1>Rahasia Browser</h1>"
+            + "<h1>PBrowser</h1>"
             + "<p>Mode rahasia selalu aktif. Riwayat tidak disimpan, "
             + "pelacak dikenal diblokir.</p>"
             + "<form action='https://duckduckgo.com/' method='get'>"
@@ -136,6 +161,16 @@ public class MainActivity extends AppCompatActivity {
             java.util.Collections.newSetFromMap(new WeakHashMap<>());
     private boolean torEnabled = false;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int REQ_FILE_CHOOSER = 7001;
+    private static final int REQ_SITE_PERM = 7002;
+    private PermissionRequest pendingPermission;
+    private GeolocationPermissions.Callback pendingGeoCallback;
+    private String pendingGeoOrigin;
+    private final java.util.Set<WebView> desktopTabs = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
+    private PopupWindow suggestionPopup;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -174,6 +209,12 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
+        addressBar.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence c,int a,int b,int d){}
+            public void onTextChanged(CharSequence c,int a,int b,int d){ if(addressBar.hasFocus()) showSuggestions(c.toString()); }
+            public void afterTextChanged(Editable e){}
+        });
+        addressBar.setOnFocusChangeListener((v,has)->{ if(!has && suggestionPopup!=null) suggestionPopup.dismiss(); });
         btnTabs.setOnClickListener(v -> showTabSwitcher());
         findViewById(R.id.btnMenu).setOnClickListener(this::showMenu);
         lockIcon.setOnClickListener(v -> showSiteInfo());
@@ -234,6 +275,15 @@ public class MainActivity extends AppCompatActivity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSafeBrowsingEnabled(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
+        android.content.SharedPreferences prefs = getSharedPreferences("rahasia", MODE_PRIVATE);
+        s.setTextZoom(prefs.getInt("text_zoom", 100));
+        s.setGeolocationEnabled(true);
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            WebSettingsCompat.setForceDark(s, prefs.getBoolean("force_dark", false)
+                    ? WebSettingsCompat.FORCE_DARK_ON : WebSettingsCompat.FORCE_DARK_OFF);
+        }
+        webView.setDownloadListener((url, ua, disposition, mime, len) -> startDownload(url, ua, disposition, mime));
+        webView.setOnLongClickListener(v -> { showContextMenu(webView); return true; });
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -290,6 +340,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onPageFinished(WebView view, String u) {
+                BrowserStore.record(view.getTitle(), u);
                 scanDomForVideos(view);
                 if (popupProtection) injectPopupGuard(view);
                 if (view == current()) {
@@ -324,6 +375,55 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             }
 
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    }
+                    startActivityForResult(Intent.createChooser(intent, "Pilih file"), REQ_FILE_CHOOSER);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    callback.onReceiveValue(null);
+                    Toast.makeText(MainActivity.this, "Tidak ada aplikasi pemilih file", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            }
+            @Override public void onPermissionRequest(PermissionRequest request) { handleSitePermission(request); }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    cb.invoke(origin, true, false);
+                } else {
+                    pendingGeoCallback = cb; pendingGeoOrigin = origin;
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQ_SITE_PERM);
+                }
+            }
+            @Override public boolean onJsAlert(WebView v,String u,String m,JsResult r){
+                new AlertDialog.Builder(MainActivity.this).setMessage(m).setPositiveButton("OK",(d,w)->r.confirm()).setOnCancelListener(d->r.cancel()).show(); return true; }
+            @Override public boolean onJsConfirm(WebView v,String u,String m,JsResult r){
+                new AlertDialog.Builder(MainActivity.this).setMessage(m).setPositiveButton("OK",(d,w)->r.confirm()).setNegativeButton("Batal",(d,w)->r.cancel()).setOnCancelListener(d->r.cancel()).show(); return true; }
+            @Override public boolean onJsPrompt(WebView v,String u,String m,String def,JsPromptResult r){
+                EditText input=new EditText(MainActivity.this); input.setText(def==null?"":def);
+                new AlertDialog.Builder(MainActivity.this).setMessage(m).setView(input)
+                    .setPositiveButton("OK",(d,w)->r.confirm(input.getText().toString()))
+                    .setNegativeButton("Batal",(d,w)->r.cancel()).setOnCancelListener(d->r.cancel()).show(); return true; }
+            @Override public void onShowCustomView(View view, CustomViewCallback cb){
+                if(customView!=null){cb.onCustomViewHidden();return;}
+                customView=view; customViewCallback=cb;
+                FrameLayout decor=(FrameLayout)getWindow().getDecorView();
+                decor.addView(view,new FrameLayout.LayoutParams(-1,-1));
+                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            }
+            @Override public void onHideCustomView(){
+                if(customView!=null){ ((ViewGroup)customView.getParent()).removeView(customView); customView=null; }
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                if(customViewCallback!=null){customViewCallback.onCustomViewHidden();customViewCallback=null;}
+            }
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 if (view != current()) return;
@@ -417,7 +517,7 @@ public class MainActivity extends AppCompatActivity {
             boolean home = url == null || url.startsWith("data:");
             if (t == null || t.isEmpty() || home) {
                 t = "Tab baru";
-                url = "Beranda Rahasia Browser";
+                url = "Beranda PBrowser";
             }
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.HORIZONTAL);
@@ -571,7 +671,7 @@ public class MainActivity extends AppCompatActivity {
         String url = webView == null ? null : webView.getUrl();
         String message;
         if (url == null || url.startsWith("data:")) {
-            message = "Halaman beranda Rahasia Browser.\nMode rahasia selalu aktif: "
+            message = "Halaman beranda PBrowser.\nMode rahasia selalu aktif: "
                     + "riwayat tidak disimpan, cookie pihak ketiga ditolak.";
         } else if (url.startsWith("https://")) {
             message = "Koneksi terenkripsi (HTTPS).\n\n" + url
@@ -663,6 +763,22 @@ public class MainActivity extends AppCompatActivity {
                         popupProtection ? 0xFF34D399 : 0xFFF4F4F5,
                         popupProtection ? "Nyala" : "Mati", 12},
                 {"Unduhan & file", R.drawable.ic_folder_open, 0xFFF4F4F5, null, 11},
+                {"Bintangi halaman ini", R.drawable.ic_star, 0xFFFBBF24, null, 20},
+                {"Bookmark", R.drawable.ic_bookmark, 0xFFF4F4F5, null, 21},
+                {"Riwayat sesi ini", R.drawable.ic_history, 0xFFF4F4F5, null, 22},
+                {"Cari di halaman", R.drawable.ic_search, 0xFFF4F4F5, null, 23},
+                {"Bagikan…", R.drawable.ic_share_2, 0xFFF4F4F5, null, 24},
+                {"Salin tautan", R.drawable.ic_link, 0xFFF4F4F5, null, 25},
+                {"Situs desktop", R.drawable.ic_monitor, 0xFFF4F4F5,
+                        webViewForMenu()!=null && desktopTabs.contains(webViewForMenu()) ? "Nyala" : "Mati", 26},
+                {"Ukuran teks", R.drawable.ic_type, 0xFFF4F4F5,
+                        getSharedPreferences("rahasia", MODE_PRIVATE).getInt("text_zoom",100)+"%", 27},
+                {"Mode gelap situs", R.drawable.ic_moon, 0xFFF4F4F5,
+                        getSharedPreferences("rahasia", MODE_PRIVATE).getBoolean("force_dark",false) ? "Nyala" : "Mati", 28},
+                {"Tambah ke layar utama", R.drawable.ic_pin, 0xFFF4F4F5, null, 29},
+                {"Terjemahkan halaman", R.drawable.ic_languages, 0xFFF4F4F5, null, 30},
+                {"Mode baca", R.drawable.ic_book_open_text, 0xFFF4F4F5, null, 31},
+                {"Pengaturan", R.drawable.ic_settings, 0xFFF4F4F5, null, 32},
                 {"Info situs", R.drawable.ic_info, 0xFFF4F4F5, null, 8},
                 {"Bersihkan sekarang", R.drawable.ic_eraser, 0xFFF4F4F5, null, 6},
                 {"Keluar & bersihkan", R.drawable.ic_log_out, 0xFFF87171, null, 7},
@@ -732,6 +848,19 @@ public class MainActivity extends AppCompatActivity {
                 if (w != null) w.reload();
                 break;
             }
+            case 20: toggleBookmark(); break;
+            case 21: showEntries("Bookmark", BrowserStore.bookmarks(this), true); break;
+            case 22: showEntries("Riwayat sesi ini", BrowserStore.history(), false); break;
+            case 23: findInPage(); break;
+            case 24: sharePage(); break;
+            case 25: copyText(currentUrl(), "Tautan disalin"); break;
+            case 26: toggleDesktop(); break;
+            case 27: textZoomDialog(); break;
+            case 28: toggleForceDark(); break;
+            case 29: pinShortcut(); break;
+            case 30: translatePage(); break;
+            case 31: readerMode(); break;
+            case 32: settingsDialog(); break;
             default: break;
         }
     }
@@ -1135,6 +1264,245 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+
+    private WebView webViewForMenu(){ return current(); }
+    private String currentUrl(){ WebView w=current(); String u=w==null?null:w.getUrl(); return u==null||u.startsWith("data:")?"":u; }
+    private void copyText(String text,String msg){
+        if(text==null||text.isEmpty()){Toast.makeText(this,"Tidak ada tautan",Toast.LENGTH_SHORT).show();return;}
+        ClipboardManager cm=(ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(ClipData.newPlainText("tautan",text));
+        Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();
+    }
+    private void toggleBookmark(){
+        String u=currentUrl(); if(u.isEmpty()){Toast.makeText(this,"Beranda tidak bisa dibintangi",Toast.LENGTH_SHORT).show();return;}
+        boolean added=BrowserStore.toggleBookmark(this,current().getTitle(),u);
+        Toast.makeText(this,added?"Ditambahkan ke bookmark":"Bookmark dihapus",Toast.LENGTH_SHORT).show();
+    }
+    private void showEntries(String title,List<BrowserStore.Entry> entries,boolean bookmark){
+        if(entries.isEmpty()){
+            new AlertDialog.Builder(this).setTitle(title)
+                .setMessage(bookmark?"Belum ada bookmark. Bintangi halaman lewat menu.":"Belum ada riwayat sesi ini. Riwayat hanya sesi berjalan dan hilang saat keluar (mode rahasia).")
+                .setPositiveButton("Tutup",null).show(); return;
+        }
+        String[] labels=new String[entries.size()];
+        for(int i=0;i<entries.size();i++) labels[i]=entries.get(i).title+"\n"+entries.get(i).url;
+        new AlertDialog.Builder(this).setTitle(title)
+            .setItems(labels,(d,which)->{ WebView w=current(); if(w!=null) w.loadUrl(entries.get(which).url); })
+            .setNeutralButton(bookmark?"Hapus semua":"Bersihkan",(d,w)->{
+                if(bookmark){ for(BrowserStore.Entry e:entries) BrowserStore.removeBookmark(this,e.url); }
+                else BrowserStore.clearHistory();
+                Toast.makeText(this,"Dibersihkan",Toast.LENGTH_SHORT).show(); })
+            .setNegativeButton("Tutup",null).show();
+    }
+    private void findInPage(){
+        WebView w=current(); if(w==null) return;
+        EditText input=new EditText(this); input.setHint("Kata yang dicari");
+        new AlertDialog.Builder(this).setTitle("Cari di halaman").setView(input)
+            .setPositiveButton("Cari",(d,x)->{
+                String q=input.getText().toString().trim(); if(q.isEmpty())return;
+                w.findAllAsync(q);
+                w.setFindListener((active,count,done)->{ if(done) Toast.makeText(this,
+                    count==0?"Tidak ditemukan":(active+1)+" dari "+count+" — ketuk Cari lagi untuk berikutnya",Toast.LENGTH_SHORT).show(); });
+            })
+            .setNeutralButton("Berikutnya",(d,x)->w.findNext(true))
+            .setNegativeButton("Selesai",(d,x)->w.clearMatches()).show();
+    }
+    private void sharePage(){
+        String u=currentUrl(); if(u.isEmpty())return;
+        Intent i=new Intent(Intent.ACTION_SEND); i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_SUBJECT,current().getTitle()); i.putExtra(Intent.EXTRA_TEXT,u);
+        startActivity(Intent.createChooser(i,"Bagikan halaman"));
+    }
+    private void toggleDesktop(){
+        WebView w=current(); if(w==null)return;
+        boolean on=!desktopTabs.contains(w);
+        if(on) desktopTabs.add(w); else desktopTabs.remove(w);
+        w.getSettings().setUserAgentString(on
+            ? "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+            : null);
+        w.getSettings().setLoadWithOverviewMode(on);
+        w.reload();
+        Toast.makeText(this,on?"Situs desktop nyala":"Situs desktop mati",Toast.LENGTH_SHORT).show();
+    }
+    private void textZoomDialog(){
+        int[] zooms={75,90,100,110,125,150,200};
+        String[] labels={"75%","90%","100%","110%","125%","150%","200%"};
+        new AlertDialog.Builder(this).setTitle("Ukuran teks").setItems(labels,(d,which)->{
+            getSharedPreferences("rahasia",MODE_PRIVATE).edit().putInt("text_zoom",zooms[which]).apply();
+            for(WebView w:tabs) w.getSettings().setTextZoom(zooms[which]);
+        }).show();
+    }
+    private void toggleForceDark(){
+        boolean on=!getSharedPreferences("rahasia",MODE_PRIVATE).getBoolean("force_dark",false);
+        getSharedPreferences("rahasia",MODE_PRIVATE).edit().putBoolean("force_dark",on).apply();
+        if(WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)){
+            for(WebView w:tabs) WebSettingsCompat.setForceDark(w.getSettings(),
+                on?WebSettingsCompat.FORCE_DARK_ON:WebSettingsCompat.FORCE_DARK_OFF);
+            WebView w=current(); if(w!=null)w.reload();
+        } else Toast.makeText(this,"WebView HP ini tidak mendukung mode gelap paksa",Toast.LENGTH_LONG).show();
+    }
+    private void pinShortcut(){
+        String u=currentUrl(); if(u.isEmpty())return;
+        if(Build.VERSION.SDK_INT>=26){
+            ShortcutManager sm=getSystemService(ShortcutManager.class);
+            if(sm!=null && sm.isRequestPinShortcutSupported()){
+                Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse(u),this,MainActivity.class);
+                ShortcutInfo info=new ShortcutInfo.Builder(this,"pin-"+u.hashCode())
+                    .setShortLabel(current().getTitle()==null?"PBrowser":current().getTitle())
+                    .setIcon(Icon.createWithResource(this,R.mipmap.ic_launcher))
+                    .setIntent(intent).build();
+                sm.requestPinShortcut(info,null); return;
+            }
+        }
+        Toast.makeText(this,"Launcher HP ini tidak mendukung pintasan",Toast.LENGTH_SHORT).show();
+    }
+    private void translatePage(){
+        String u=currentUrl(); if(u.isEmpty())return;
+        try{ String enc=URLEncoder.encode(u,StandardCharsets.UTF_8.name());
+            newTab("https://translate.google.com/translate?sl=auto&tl=id&u="+enc);
+        }catch(Exception ignored){}
+    }
+    private void readerMode(){
+        WebView w=current(); if(w==null)return;
+        w.evaluateJavascript("(function(){var t=document.body.innerText||'';"
+            +"document.body.innerHTML='<article style=\"max-width:680px;margin:0 auto;padding:28px 20px;"
+            +"font:18px/1.7 sans-serif;background:#000;color:#F4F4F5;white-space:pre-wrap\">'"
+            +"+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</article>';})()",null);
+        Toast.makeText(this,"Mode baca: teks saja. Muat ulang untuk kembali.",Toast.LENGTH_SHORT).show();
+    }
+    private void settingsDialog(){
+        String[] items={
+            "Ad blocker: "+(TrackerBlocker.isEnabled()?"nyala":"mati"),
+            "Perlindungan pop-up: "+(popupProtection?"nyala":"mati"),
+            "Mode gelap situs: "+(getSharedPreferences("rahasia",MODE_PRIVATE).getBoolean("force_dark",false)?"nyala":"mati"),
+            "Ukuran teks: "+getSharedPreferences("rahasia",MODE_PRIVATE).getInt("text_zoom",100)+"%",
+            "Mesin pencari: DuckDuckGo",
+            "Bersihkan data sekarang",
+            "Tentang PBrowser 5.0"};
+        new AlertDialog.Builder(this).setTitle("Pengaturan").setItems(items,(d,which)->{
+            switch(which){
+                case 0: onMenuAction(9); break;
+                case 1: onMenuAction(12); break;
+                case 2: toggleForceDark(); break;
+                case 3: textZoomDialog(); break;
+                case 5: onMenuAction(6); break;
+                case 6: new AlertDialog.Builder(this).setTitle("PBrowser 5.0")
+                    .setMessage("Browser private: mode rahasia selalu aktif, ad blocker, VPN WireGuard, Tor via Orbot, ekstraksi video.\n\nTidak ada sinkronisasi akun Google dan tidak ada ekstensi — WebView Android tidak mendukung keduanya.")
+                    .setPositiveButton("Tutup",null).show(); break;
+                default: break;
+            }
+        }).show();
+    }
+    private void showSuggestions(String query){
+        String q=query==null?"":query.trim().toLowerCase();
+        if(q.isEmpty()){ if(suggestionPopup!=null)suggestionPopup.dismiss(); return; }
+        List<BrowserStore.Entry> all=new ArrayList<>();
+        all.addAll(BrowserStore.bookmarks(this)); all.addAll(BrowserStore.history());
+        List<BrowserStore.Entry> matches=new ArrayList<>(); List<String> labels=new ArrayList<>();
+        for(BrowserStore.Entry e:all){
+            if(e.title.toLowerCase().contains(q)||e.url.toLowerCase().contains(q)){
+                matches.add(e); labels.add(e.title+"\n"+e.url); if(matches.size()>=6)break;
+            }
+        }
+        if(matches.isEmpty()){ if(suggestionPopup!=null)suggestionPopup.dismiss(); return; }
+        ListView list=new ListView(this);
+        list.setBackgroundResource(R.drawable.dialog_bg);
+        list.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,labels));
+        list.setOnItemClickListener((parent,view,pos,id)->{
+            if(suggestionPopup!=null)suggestionPopup.dismiss();
+            WebView w=current(); if(w!=null)w.loadUrl(matches.get(pos).url);
+        });
+        if(suggestionPopup!=null)suggestionPopup.dismiss();
+        suggestionPopup=new PopupWindow(list,addressBar.getWidth(),ViewGroup.LayoutParams.WRAP_CONTENT,true);
+        suggestionPopup.showAsDropDown(addressBar);
+    }
+    private void showContextMenu(WebView webView){
+        WebView.HitTestResult hit=webView.getHitTestResult();
+        String extra=hit==null?null:hit.getExtra();
+        int type=hit==null?0:hit.getType();
+        if(extra==null||extra.isEmpty()) return;
+        boolean image=type==WebView.HitTestResult.IMAGE_TYPE||type==WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE;
+        String[] items=image
+            ? new String[]{"Buka gambar di tab baru","Unduh gambar","Salin alamat gambar","Bagikan gambar"}
+            : new String[]{"Buka di tab baru","Salin tautan","Bagikan tautan","Buka di aplikasi lain"};
+        new AlertDialog.Builder(this).setTitle(extra).setItems(items,(d,which)->{
+            if(which==0) newTab(extra);
+            else if(which==1){ if(image) startDownload(extra,currentUserAgent(),null,"image/*"); else copyText(extra,"Tautan disalin"); }
+            else if(which==2) copyText(extra,image?"Alamat gambar disalin":"Tautan disalin");
+            else if(which==3){
+                if(image){ Intent i=new Intent(Intent.ACTION_SEND); i.setType("text/plain"); i.putExtra(Intent.EXTRA_TEXT,extra);
+                    startActivity(Intent.createChooser(i,"Bagikan gambar")); }
+                else { try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(extra)));}
+                    catch(Exception e){Toast.makeText(this,"Tidak ada aplikasi lain",Toast.LENGTH_SHORT).show();} }
+            }
+        }).show();
+    }
+    private void startDownload(String url,String ua,String disposition,String mime){
+        try{
+            String name=URLUtil.guessFileName(url,disposition,mime);
+            DownloadManager.Request req=new DownloadManager.Request(Uri.parse(url));
+            req.setTitle(name); req.setDescription("Mengunduh lewat PBrowser");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name);
+            if(ua!=null)req.addRequestHeader("User-Agent",ua);
+            String cookie=CookieManager.getInstance().getCookie(url);
+            if(cookie!=null&&!cookie.isEmpty())req.addRequestHeader("Cookie",cookie);
+            DownloadManager dm=(DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE);
+            dm.enqueue(req);
+            Toast.makeText(this,"Mengunduh "+name+" — lihat progres di notifikasi / Unduhan",Toast.LENGTH_LONG).show();
+        }catch(Exception e){
+            Toast.makeText(this,"Unduhan gagal dimulai: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        }
+    }
+    private void handleSitePermission(PermissionRequest request){
+        List<String> needed=new ArrayList<>();
+        for(String res:request.getResources()){
+            if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)
+                && ContextCompat.checkSelfPermission(this,Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)
+                needed.add(Manifest.permission.CAMERA);
+            if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)
+                && ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
+                needed.add(Manifest.permission.RECORD_AUDIO);
+        }
+        String origin=request.getOrigin()==null?"Situs ini":request.getOrigin().toString();
+        new AlertDialog.Builder(this).setTitle("Izin situs")
+            .setMessage(origin+" meminta akses kamera/mikrofon. Izinkan untuk sesi ini?")
+            .setPositiveButton("Izinkan",(d,w)->{
+                if(needed.isEmpty()) request.grant(request.getResources());
+                else { pendingPermission=request;
+                    ActivityCompat.requestPermissions(this,needed.toArray(new String[0]),REQ_SITE_PERM); }
+            })
+            .setNegativeButton("Tolak",(d,w)->request.deny())
+            .setOnCancelListener(d->request.deny()).show();
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQ_FILE_CHOOSER){
+            Uri[] result=null;
+            if(resultCode==RESULT_OK && data!=null){
+                if(data.getClipData()!=null){
+                    result=new Uri[data.getClipData().getItemCount()];
+                    for(int i=0;i<result.length;i++) result[i]=data.getClipData().getItemAt(i).getUri();
+                } else if(data.getData()!=null) result=new Uri[]{data.getData()};
+            }
+            if(filePathCallback!=null){ filePathCallback.onReceiveValue(result); filePathCallback=null; }
+        }
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] perms,int[] grants){
+        super.onRequestPermissionsResult(requestCode,perms,grants);
+        if(requestCode!=REQ_SITE_PERM) return;
+        boolean ok=grants.length>0;
+        for(int g:grants) if(g!=PackageManager.PERMISSION_GRANTED) ok=false;
+        if(pendingPermission!=null){
+            if(ok) pendingPermission.grant(pendingPermission.getResources()); else pendingPermission.deny();
+            pendingPermission=null;
+        }
+        if(pendingGeoCallback!=null){
+            pendingGeoCallback.invoke(pendingGeoOrigin,ok,false);
+            pendingGeoCallback=null; pendingGeoOrigin=null;
+        }
+    }
+
     private void clearPrivateData() {
         for (WebView w : tabs) {
             w.clearCache(true);
@@ -1146,6 +1514,7 @@ public class MainActivity extends AppCompatActivity {
         cm.removeAllCookies(null);
         cm.flush();
         WebStorage.getInstance().deleteAllData();
+        BrowserStore.clearHistory();
     }
 
     @Override

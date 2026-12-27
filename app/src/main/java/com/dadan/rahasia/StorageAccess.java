@@ -180,7 +180,7 @@ final class StorageAccess {
                         if (!requestAccess(activity)) {
                             clearPending();
                             Toast.makeText(activity,
-                                    "Buka Pengaturan > Aplikasi > Rahasia Browser > "
+                                    "Buka Pengaturan > Aplikasi > PBrowser > "
                                             + "Izin > Akses semua file, lalu kembali",
                                     Toast.LENGTH_LONG).show();
                         }

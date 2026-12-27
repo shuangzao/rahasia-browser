@@ -1,4 +1,4 @@
-# Rahasia Browser
+# PBrowser
 
 Browser private Android yang ringan (Java + XML native, universal
 armeabi-v7a + arm64-v8a) dengan klien VPN WireGuard open source dan mode Tor
@@ -8,6 +8,17 @@ tiga, dan halaman beranda dengan kotak pencarian + pintasan situs. Nama,
 logo, dan ikon adalah milik aplikasi ini sendiri.
 
 ## Fitur
+
+- **v5.0 — setara Chrome sejauh WebView mampu**: upload file dari situs
+  (file picker sistem, banyak file, tipe accept dari situs), unduhan lewat
+  DownloadManager dengan notifikasi progres, bookmark, riwayat sesi
+  (hilang saat keluar), cari di halaman, bagikan, salin tautan, situs
+  desktop, ukuran teks, mode gelap situs, pintasan layar utama,
+  terjemahkan halaman, mode baca, long-press tautan/gambar, izin situs
+  kamera/mikrofon/lokasi, dialog JS, video layar penuh, saran omnibox
+  dari bookmark/riwayat sesi, dan Pengaturan. Tidak ada sinkronisasi
+  akun Google dan tidak ada ekstensi — WebView Android tidak mendukung
+  keduanya.
 
 - **Mode rahasia selalu aktif**: riwayat tidak disimpan, cookie pihak ketiga
   ditolak, cache dimatikan, data dibersihkan saat keluar atau lewat menu
