@@ -36,6 +36,7 @@ import java.util.concurrent.Executors;
 /** WireGuard VPN screen: import .conf, start/stop, honest status, Tor info. */
 public class VpnActivity extends AppCompatActivity {
     private static final int REQ_VPN_PERMISSION = 42;
+    private static final int REQ_IMPORT_CONFIG = 43;
 
     private TextView vpnStatus;
     private TextView vpnHint;
@@ -84,10 +85,22 @@ public class VpnActivity extends AppCompatActivity {
         findViewById(R.id.btnWindscribe).setOnClickListener(v -> openUrl("https://windscribe.com/"));
         findViewById(R.id.btnOrbot).setOnClickListener(v -> openOrbot());
 
-        // In-app file manager picker (not the Android system picker).
-        findViewById(R.id.btnImport).setOnClickListener(v ->
-                FilePickerHelper.pickFile(this, "Pilih file konfigurasi WireGuard",
-                        new String[]{".conf", ".txt", ".ovpn"}, this::importConfigFile));
+        // System document picker: no storage permission needed. Type */*
+        // because Android has no MIME type for .conf/.ovpn, so any narrower
+        // filter greys the config files out and they cannot be selected.
+        findViewById(R.id.btnImport).setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                    "*/*", "text/plain", "application/octet-stream"});
+            try {
+                startActivityForResult(intent, REQ_IMPORT_CONFIG);
+            } catch (Exception e) {
+                Toast.makeText(this, "Pemilih file tidak bisa dibuka: "
+                        + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
 
         btnToggle.setOnClickListener(v -> toggleVpn());
         findViewById(R.id.btnProfiles).setOnClickListener(v -> showProfiles());
@@ -246,6 +259,61 @@ public class VpnActivity extends AppCompatActivity {
             }
             return;
         }
+        if (requestCode == REQ_IMPORT_CONFIG) {
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+                Toast.makeText(this, "Impor dibatalkan, tidak ada file dipilih",
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            importConfigUri(data.getData());
+        }
+    }
+
+    private void importConfigUri(Uri uri) {
+        String displayName = "konfigurasi.conf";
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME},
+                null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String n = c.getString(0);
+                if (n != null && !n.trim().isEmpty()) displayName = n.trim();
+            }
+        } catch (Exception ignored) { }
+        final String name = displayName;
+        io.execute(() -> {
+            String error = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IllegalStateException("File tidak bisa dibaca");
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    if (out.size() > 1024 * 1024)
+                        throw new IllegalStateException("File terlalu besar untuk konfigurasi VPN");
+                }
+                String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                boolean ovpn = name.toLowerCase().endsWith(".ovpn")
+                        || text.contains("client\n") && text.contains("remote ");
+                VpnProfiles.Profile prof = new VpnProfiles.Profile();
+                prof.name = name;
+                prof.protocol = ovpn ? "OpenVPN" : "WireGuard";
+                prof.config = text;
+                if (!ovpn) VpnManager.get(this).saveConfig(name, text);
+                VpnProfiles.upsert(this, prof);
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            }
+            String finalError = error;
+            runOnUiThread(() -> {
+                refresh();
+                new AlertDialog.Builder(this)
+                        .setTitle(finalError == null ? "Konfigurasi terimpor" : "Impor gagal")
+                        .setMessage(finalError == null
+                                ? name + " tersimpan sebagai profil VPN. Ketuk Profil untuk menyambungkannya."
+                                : name + " tidak bisa diimpor.\n\nPenyebab: " + finalError)
+                        .setPositiveButton("OK", null).show();
+            });
+        });
     }
 
     private void importConfigFile(java.io.File file) {
