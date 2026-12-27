@@ -136,7 +136,7 @@ public final class VpnManager implements Tunnel {
     /** total rx+tx bytes, or -1 */
     public long totalBytes(){
         try{ com.wireguard.android.backend.Statistics st=backend.getStatistics(this);
-            long total=0; for(String k: st.peers()){ total+=st.peer(k).getRxBytes()+st.peer(k).getTxBytes(); }
+            long total=0; for(com.wireguard.crypto.Key k: st.peers()){ total+=st.peer(k).getRxBytes()+st.peer(k).getTxBytes(); }
             return total;
         }catch(Exception e){ return -1; }
     }
