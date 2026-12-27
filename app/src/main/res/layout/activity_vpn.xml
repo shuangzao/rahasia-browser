@@ -71,6 +71,14 @@
             </LinearLayout>
             <Button android:id="@+id/btnImport" style="@style/PrimaryButton"
                 android:text="Impor file konfigurasi (.conf)" />
+            <Button android:id="@+id/btnProfiles" style="@style/SecondaryButton"
+                android:text="Profil VPN saya" />
+            <Button android:id="@+id/btnManual" style="@style/SecondaryButton"
+                android:text="Tambah manual (isi form)" />
+            <Button android:id="@+id/btnCatalog" style="@style/SecondaryButton"
+                android:text="Katalog VPN gratis" />
+            <Button android:id="@+id/btnVpnStatus" style="@style/SecondaryButton"
+                android:text="Status &amp; riwayat koneksi" />
             <Button android:id="@+id/btnToggleVpn" style="@style/SecondaryButton"
                 android:text="Nyalakan VPN" />
             <Button android:id="@+id/btnDeleteConfig" style="@style/DangerButton"

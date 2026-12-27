@@ -26,6 +26,8 @@ public final class VpnManager implements Tunnel {
     private final Context appContext;
     private final Backend backend;
     private volatile State lastState = State.DOWN;
+    private volatile long connectedSince = 0;
+    private volatile String activeName = null;
 
     private VpnManager(Context context) {
         appContext = context.getApplicationContext();
@@ -116,9 +118,29 @@ public final class VpnManager implements Tunnel {
     public void setUp(boolean up) throws Exception {
         if (up) {
             backend.setState(this, State.UP, loadConfig());
+            connectedSince = System.currentTimeMillis();
         } else {
             backend.setState(this, State.DOWN, null);
+            connectedSince = 0; activeName = null;
         }
         lastState = up ? State.UP : State.DOWN;
+    }
+    public void connectConfig(String name, String configText) throws Exception {
+        backend.setState(this, State.UP, parse(configText));
+        connectedSince = System.currentTimeMillis();
+        activeName = name;
+        lastState = State.UP;
+    }
+    public long connectedSince(){ return connectedSince; }
+    public String activeName(){ return activeName; }
+    /** total rx+tx bytes, or -1 */
+    public long totalBytes(){
+        try{ com.wireguard.android.backend.Statistics st=backend.getStatistics(this);
+            long total=0; for(String k: st.peers()){ total+=st.peer(k).getRxBytes()+st.peer(k).getTxBytes(); }
+            return total;
+        }catch(Exception e){ return -1; }
+    }
+    public static void validate(String configText) throws Exception {
+        try(BufferedReader r=new BufferedReader(new StringReader(configText))){ Config.parse(r); }
     }
 }

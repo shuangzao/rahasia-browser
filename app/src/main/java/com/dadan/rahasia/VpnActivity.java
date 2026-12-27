@@ -11,6 +11,19 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.app.AlertDialog;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
+import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.util.List;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -73,9 +86,13 @@ public class VpnActivity extends AppCompatActivity {
         // In-app file manager picker (not the Android system picker).
         findViewById(R.id.btnImport).setOnClickListener(v ->
                 FilePickerHelper.pickFile(this, "Pilih file konfigurasi WireGuard",
-                        new String[]{".conf", ".txt"}, this::importConfigFile));
+                        new String[]{".conf", ".txt", ".ovpn"}, this::importConfigFile));
 
         btnToggle.setOnClickListener(v -> toggleVpn());
+        findViewById(R.id.btnProfiles).setOnClickListener(v -> showProfiles());
+        findViewById(R.id.btnManual).setOnClickListener(v -> manualForm(null));
+        findViewById(R.id.btnCatalog).setOnClickListener(v -> showCatalog());
+        findViewById(R.id.btnVpnStatus).setOnClickListener(v -> showStatus());
 
         findViewById(R.id.btnDeleteConfig).setOnClickListener(v -> {
             if (VpnManager.get(this).isUp()) {
@@ -220,7 +237,8 @@ public class VpnActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_VPN_PERMISSION) {
             if (resultCode == Activity.RESULT_OK) {
-                setVpn(true);
+                if (pendingProfile != null) { VpnProfiles.Profile p=pendingProfile; pendingProfile=null; doConnectProfile(p); }
+                else setVpn(true);
             } else {
                 Toast.makeText(this, "Izin VPN tidak diberikan, VPN tidak menyala",
                         Toast.LENGTH_LONG).show();
@@ -244,7 +262,16 @@ public class VpnActivity extends AppCompatActivity {
                     }
                 }
                 String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
-                VpnManager.get(this).saveConfig(displayName, text);
+                if (displayName.toLowerCase().endsWith(".ovpn")) {
+                    VpnProfiles.Profile prof = new VpnProfiles.Profile();
+                    prof.name = displayName; prof.protocol = "OpenVPN"; prof.config = text;
+                    VpnProfiles.upsert(this, prof);
+                } else {
+                    VpnManager.get(this).saveConfig(displayName, text);
+                    VpnProfiles.Profile prof = new VpnProfiles.Profile();
+                    prof.name = displayName; prof.protocol = "WireGuard"; prof.config = text;
+                    VpnProfiles.upsert(this, prof);
+                }
             } catch (Exception e) {
                 error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
@@ -257,6 +284,232 @@ public class VpnActivity extends AppCompatActivity {
                                 : "Konfigurasi tidak valid: " + finalError,
                         Toast.LENGTH_LONG).show();
             });
+        });
+    }
+
+
+    // ---- VPN management: profiles, manual form, free catalog, status ----
+    private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
+    private EditText field(LinearLayout root,String label,String hint,String value,boolean secret){
+        TextView t=new TextView(this); t.setText(label); t.setTextColor(0xFFA7A7B3); t.setTextSize(12);
+        t.setPadding(0,dp(12),0,dp(4)); root.addView(t);
+        EditText e=new EditText(this); e.setHint(hint); e.setText(value==null?"":value);
+        e.setTextColor(0xFFF4F4F5); e.setHintTextColor(0xFF6E6E7A); e.setTextSize(14);
+        if(secret) e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        root.addView(e); return e;
+    }
+    private void showProfiles(){
+        List<VpnProfiles.Profile> list=VpnProfiles.list(this);
+        if(list.isEmpty()){
+            new AlertDialog.Builder(this).setTitle("Profil VPN saya")
+                .setMessage("Belum ada profil. Tambah lewat impor .conf/.ovpn atau isi manual.")
+                .setPositiveButton("Isi manual",(d,w)->manualForm(null))
+                .setNegativeButton("Tutup",null).show(); return;
+        }
+        String[] labels=new String[list.size()];
+        for(int i=0;i<list.size();i++){VpnProfiles.Profile p=list.get(i);
+            labels[i]=(p.favorite?"★ ":"")+p.name+" · "+p.protocol+(p.country.isEmpty()?"":" · "+p.country);}
+        new AlertDialog.Builder(this).setTitle("Profil VPN saya").setItems(labels,(d,which)->profileActions(list.get(which)))
+            .setNegativeButton("Tutup",null).show();
+    }
+    private void profileActions(VpnProfiles.Profile p){
+        String[] items={"Sambungkan","Uji ping server","Edit manual","Duplikat",
+            p.favorite?"Hapus dari favorit":"Jadikan favorit","Hapus profil"};
+        new AlertDialog.Builder(this).setTitle(p.name+" · "+p.protocol).setItems(items,(d,which)->{
+            switch(which){
+                case 0: connectProfile(p); break;
+                case 1: pingProfile(p); break;
+                case 2: manualForm(p); break;
+                case 3: { VpnProfiles.Profile c=new VpnProfiles.Profile();
+                    c.name=p.name+" (salinan)";c.protocol=p.protocol;c.config=p.config;c.country=p.country;
+                    VpnProfiles.upsert(this,c); Toast.makeText(this,"Profil diduplikat",Toast.LENGTH_SHORT).show(); break; }
+                case 4: p.favorite=!p.favorite; VpnProfiles.upsert(this,p); showProfiles(); break;
+                case 5: VpnProfiles.delete(this,p.id); Toast.makeText(this,"Profil dihapus",Toast.LENGTH_SHORT).show(); break;
+            }
+        }).show();
+    }
+    private String endpointOf(VpnProfiles.Profile p){
+        for(String line:p.config.split("\n")){
+            String t=line.trim();
+            if(t.toLowerCase().startsWith("endpoint")) return t.substring(t.indexOf('=')+1).trim();
+            if(t.toLowerCase().startsWith("remote ")) return t.substring(7).trim().replace(' ',':');
+        }
+        return "";
+    }
+    private void pingProfile(VpnProfiles.Profile p){
+        String ep=endpointOf(p);
+        if(ep.isEmpty()){Toast.makeText(this,"Endpoint tidak ditemukan di profil",Toast.LENGTH_LONG).show();return;}
+        String host=ep; int port=51820;
+        int colon=ep.lastIndexOf(':');
+        if(colon>0){host=ep.substring(0,colon); try{port=Integer.parseInt(ep.substring(colon+1).trim().split(" ")[0]);}catch(Exception ignored){}}
+        final String h=host; final int po=port;
+        Toast.makeText(this,"Menguji "+h+"…",Toast.LENGTH_SHORT).show();
+        io.execute(()->{
+            long start=System.currentTimeMillis(); String result;
+            try(Socket sock=new Socket()){ sock.connect(new InetSocketAddress(h,po),4000);
+                result=h+":"+po+" menjawab TCP dalam "+(System.currentTimeMillis()-start)+" ms. Catatan: WireGuard UDP bisa tetap jalan walau TCP tertutup.";
+            }catch(Exception e){ result=h+":"+po+" tidak menjawab TCP ("+e.getClass().getSimpleName()+"). Server mungkin mati, atau hanya UDP yang terbuka (normal untuk WireGuard)."; }
+            String r=result; runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Uji ping").setMessage(r).setPositiveButton("Tutup",null).show());
+        });
+    }
+    private VpnProfiles.Profile pendingProfile;
+    private void connectProfile(VpnProfiles.Profile p){
+        if("OpenVPN".equals(p.protocol)){
+            new AlertDialog.Builder(this).setTitle("OpenVPN")
+                .setMessage("Profil OpenVPN tersimpan aman, tetapi mesin OpenVPN belum tertanam di PBrowser 5.0. Untuk sekarang sambungkan profil WireGuard; profil OpenVPN bisa dipakai di aplikasi OpenVPN resmi.")
+                .setPositiveButton("Mengerti",null).show(); return;
+        }
+        pendingProfile=p;
+        Intent prepare=VpnService.prepare(this);
+        if(prepare!=null) startActivityForResult(prepare,REQ_VPN_PERMISSION);
+        else doConnectProfile(p);
+    }
+    private void doConnectProfile(VpnProfiles.Profile p){
+        busy=true; vpnStatus.setText("Menyambungkan…");
+        io.execute(()->{
+            String error=null;
+            try{ VpnManager.get(this).connectConfig(p.name,p.config);
+                p.lastUsed=System.currentTimeMillis(); VpnProfiles.upsert(this,p);
+                VpnProfiles.history(this,new java.util.Date()+" · tersambung · "+p.name);
+            }catch(Exception e){ error=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();
+                VpnProfiles.history(this,new java.util.Date()+" · gagal · "+p.name+" · "+error); }
+            String fe=error;
+            runOnUiThread(()->{busy=false;refresh();
+                Toast.makeText(this,fe==null?"VPN aktif: "+p.name:"Gagal: "+fe,Toast.LENGTH_LONG).show();});
+        });
+    }
+    private void manualForm(VpnProfiles.Profile existing){
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20),dp(8),dp(20),dp(20)); scroll.addView(root);
+        TextView head=new TextView(this);
+        head.setText("Isi manual konfigurasi VPN. Rahasia tersimpan terenkripsi di HP ini saja, tidak dikirim ke mana pun.");
+        head.setTextColor(0xFFA7A7B3); head.setTextSize(13); root.addView(head);
+        EditText name=field(root,"Nama profil","mis. Proton Belanda",existing==null?"":existing.name,false);
+        TextView pl=new TextView(this); pl.setText("Protokol"); pl.setTextColor(0xFFA7A7B3); pl.setTextSize(12);
+        pl.setPadding(0,dp(12),0,dp(4)); root.addView(pl);
+        Spinner proto=new Spinner(this);
+        proto.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"WireGuard","OpenVPN"}));
+        if(existing!=null && "OpenVPN".equals(existing.protocol)) proto.setSelection(1);
+        root.addView(proto);
+        EditText country=field(root,"Negara (opsional)","Belanda",existing==null?"":existing.country,false);
+        // WireGuard fields
+        EditText priv=field(root,"WireGuard · Private key","kunci privat dari penyedia",extract(existing,"PrivateKey"),true);
+        EditText addr=field(root,"WireGuard · Address","10.2.0.2/32",extract(existing,"Address"),false);
+        EditText dns=field(root,"WireGuard · DNS","10.2.0.1",extract(existing,"DNS"),false);
+        EditText mtu=field(root,"WireGuard · MTU (opsional)","1280",extract(existing,"MTU"),false);
+        EditText pub=field(root,"WireGuard · Public key peer","kunci publik server",extract(existing,"PublicKey"),false);
+        EditText psk=field(root,"WireGuard · Preshared key (opsional)","","",true);
+        EditText endpoint=field(root,"Server / endpoint","host:51820 atau host",endpointOf(existing==null?new VpnProfiles.Profile():existing),false);
+        EditText allowed=field(root,"WireGuard · Allowed IPs","0.0.0.0/0, ::/0","0.0.0.0/0, ::/0",false);
+        EditText keep=field(root,"WireGuard · Persistent keepalive (opsional)","25",extract(existing,"PersistentKeepalive"),false);
+        // OpenVPN fields
+        EditText user=field(root,"OpenVPN · Username","","",false);
+        EditText pass=field(root,"OpenVPN · Password","","",true);
+        EditText ca=field(root,"OpenVPN · Sertifikat CA / config .ovpn ditempel","<ca>…</ca> atau seluruh isi .ovpn",
+            existing!=null&&"OpenVPN".equals(existing.protocol)?existing.config:"",false);
+        ca.setMinLines(3);
+        CheckBox show=new CheckBox(this); show.setText("Tampilkan rahasia"); show.setTextColor(0xFFF4F4F5);
+        show.setOnCheckedChangeListener((b,on)->{
+            int type=on?InputType.TYPE_CLASS_TEXT:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD;
+            priv.setInputType(type); psk.setInputType(type); pass.setInputType(type);
+        });
+        root.addView(show);
+        new AlertDialog.Builder(this).setTitle(existing==null?"Tambah VPN manual":"Edit profil VPN").setView(scroll)
+            .setPositiveButton("Simpan",(d,w)->{
+                String nm=name.getText().toString().trim();
+                if(nm.isEmpty()){Toast.makeText(this,"Nama profil wajib diisi",Toast.LENGTH_LONG).show();return;}
+                boolean wg=proto.getSelectedItemPosition()==0;
+                VpnProfiles.Profile p=existing==null?new VpnProfiles.Profile():existing;
+                p.name=nm; p.country=country.getText().toString().trim();
+                p.protocol=wg?"WireGuard":"OpenVPN";
+                if(wg){
+                    if(priv.getText().toString().trim().isEmpty()||pub.getText().toString().trim().isEmpty()
+                        ||endpoint.getText().toString().trim().isEmpty()||addr.getText().toString().trim().isEmpty()){
+                        Toast.makeText(this,"WireGuard wajib: private key, public key, endpoint, address",Toast.LENGTH_LONG).show();return;}
+                    StringBuilder c=new StringBuilder("[Interface]\n");
+                    c.append("PrivateKey = ").append(priv.getText().toString().trim()).append("\n");
+                    c.append("Address = ").append(addr.getText().toString().trim()).append("\n");
+                    if(!dns.getText().toString().trim().isEmpty())c.append("DNS = ").append(dns.getText().toString().trim()).append("\n");
+                    if(!mtu.getText().toString().trim().isEmpty())c.append("MTU = ").append(mtu.getText().toString().trim()).append("\n");
+                    c.append("\n[Peer]\nPublicKey = ").append(pub.getText().toString().trim()).append("\n");
+                    if(!psk.getText().toString().trim().isEmpty())c.append("PresharedKey = ").append(psk.getText().toString().trim()).append("\n");
+                    c.append("Endpoint = ").append(endpoint.getText().toString().trim()).append("\n");
+                    c.append("AllowedIPs = ").append(allowed.getText().toString().trim()).append("\n");
+                    if(!keep.getText().toString().trim().isEmpty())c.append("PersistentKeepalive = ").append(keep.getText().toString().trim()).append("\n");
+                    p.config=c.toString();
+                    try{ VpnManager.validate(p.config); }
+                    catch(Exception e){ Toast.makeText(this,"Konfigurasi tidak valid: "+e.getMessage(),Toast.LENGTH_LONG).show(); return; }
+                } else {
+                    String pasted=ca.getText().toString().trim();
+                    if(pasted.contains("remote ")||pasted.contains("<ca>")) p.config=pasted;
+                    else {
+                        if(endpoint.getText().toString().trim().isEmpty()){Toast.makeText(this,"Server OpenVPN wajib diisi",Toast.LENGTH_LONG).show();return;}
+                        p.config="client\ndev tun\nproto udp\nremote "+endpoint.getText().toString().trim().replace(':',' ')
+                            +" 1194\nresolv-retry infinite\nnobind\npersist-key\npersist-tun\nauth-user-pass\n"
+                            +(user.getText().toString().trim().isEmpty()?"":"# username: "+user.getText().toString().trim()+"\n")
+                            +(pasted.isEmpty()?"":"<ca>\n"+pasted+"\n</ca>\n");
+                    }
+                }
+                VpnProfiles.upsert(this,p);
+                Toast.makeText(this,"Profil tersimpan terenkripsi: "+nm,Toast.LENGTH_LONG).show();
+                showProfiles();
+            })
+            .setNegativeButton("Batal",null).show();
+    }
+    private String extract(VpnProfiles.Profile p,String key){
+        if(p==null)return "";
+        for(String line:p.config.split("\n")){String t=line.trim();
+            if(t.toLowerCase().startsWith(key.toLowerCase())&&t.contains("="))
+                return t.substring(t.indexOf('=')+1).trim();}
+        return "";
+    }
+    private void showCatalog(){
+        String[][] items={
+            {"Proton VPN Free — WireGuard (akun gratis sendiri)","https://protonvpn.com/"},
+            {"Windscribe Free — 10 GB/bln, config generator berbayar","https://windscribe.com/"},
+            {"VPN Gate — server publik akademik, tanpa akun, log dicatat","https://www.vpngate.net/en/"},
+            {"PrivadoVPN Free — akun gratis sendiri","https://privadovpn.com/"},
+            {"hide.me Free — akun gratis sendiri","https://hide.me/en/"},
+            {"Orbot / Tor — gratis open source","https://orbot.app/"}};
+        String[] labels=new String[items.length];
+        for(int i=0;i<items.length;i++)labels[i]=items[i][0];
+        new AlertDialog.Builder(this).setTitle("Katalog VPN gratis (sumber sah)")
+            .setMessage("Tidak ada kredensial curian/bocor yang dibundel. Proton: daftar akun gratis, unduh .conf WireGuard (10 negara, 1 perangkat), impor di sini — langsung jalan. VPN Gate: server publik relawan tanpa akun, tetapi log koneksi dicatat dan server bisa mati kapan saja. Windscribe free tidak memberi file config.")
+            .setItems(labels,(d,which)->openUrl(items[which][1]))
+            .setNegativeButton("Tutup",null).show();
+    }
+    private void showStatus(){
+        VpnManager vm=VpnManager.get(this);
+        boolean up=vm.isUp();
+        StringBuilder sb=new StringBuilder();
+        sb.append(up?"Terhubung":"Tidak terhubung");
+        if(vm.activeName()!=null)sb.append(" · ").append(vm.activeName());
+        if(up&&vm.connectedSince()>0){
+            long sec=(System.currentTimeMillis()-vm.connectedSince())/1000;
+            sb.append("\nUptime: ").append(sec/3600).append("j ").append((sec%3600)/60).append("m ").append(sec%60).append("d");
+            long bytes=vm.totalBytes();
+            if(bytes>=0)sb.append("\nData terpakai sesi: ").append(String.format("%.2f MB",bytes/1048576.0));
+        }
+        sb.append("\n\nKill switch & split tunneling per aplikasi: belum tertanam (butuh layanan VPN sendiri di luar backend WireGuard). Auto-reconnect: nyalakan ulang dari profil.\n\nRiwayat:\n")
+          .append(VpnProfiles.history(this));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Status VPN").setMessage(sb.toString())
+            .setPositiveButton("Cek IP publik",(d,w)->checkPublicIp())
+            .setNegativeButton("Tutup",null).show();
+    }
+    private void checkPublicIp(){
+        Toast.makeText(this,"Mengecek IP publik…",Toast.LENGTH_SHORT).show();
+        io.execute(()->{
+            String result;
+            try{
+                HttpURLConnection c=(HttpURLConnection)new URL("https://ipapi.co/json/").openConnection();
+                c.setConnectTimeout(6000); c.setReadTimeout(6000);
+                java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8));
+                StringBuilder sb=new StringBuilder(); String line; while((line=r.readLine())!=null)sb.append(line);
+                result=sb.toString();
+            }catch(Exception e){ result="Gagal cek IP: "+e.getMessage(); }
+            String r=result;
+            runOnUiThread(()->new AlertDialog.Builder(this).setTitle("IP publik").setMessage(r).setPositiveButton("Tutup",null).show());
         });
     }
 
