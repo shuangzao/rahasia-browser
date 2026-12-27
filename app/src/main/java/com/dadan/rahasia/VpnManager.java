@@ -24,14 +24,35 @@ public final class VpnManager implements Tunnel {
     private static VpnManager instance;
 
     private final Context appContext;
-    private final Backend backend;
+    // Lazily created: GoBackend loads the native wg-go library. Creating it
+    // eagerly at browser startup meant one native-load failure on a device
+    // crashed the whole browser in a loop, even for users not using VPN.
+    private Backend backend;
+    private Throwable backendError;
     private volatile State lastState = State.DOWN;
     private volatile long connectedSince = 0;
     private volatile String activeName = null;
 
     private VpnManager(Context context) {
         appContext = context.getApplicationContext();
-        backend = new GoBackend(appContext);
+    }
+
+    private synchronized Backend backend() {
+        if (backend == null && backendError == null) {
+            try {
+                backend = new GoBackend(appContext);
+            } catch (Throwable t) {
+                backendError = t;
+            }
+        }
+        return backend;
+    }
+
+    /** Non-null when the native WireGuard backend cannot load on this device. */
+    public String backendError() {
+        backend();
+        return backendError == null ? null
+                : backendError.getClass().getSimpleName() + ": " + backendError.getMessage();
     }
 
     public static synchronized VpnManager get(Context context) {
@@ -50,9 +71,14 @@ public final class VpnManager implements Tunnel {
     }
 
     public boolean isUp() {
+        // Never load the native backend just to draw the browser chrome:
+        // if it was never created in this process, the tunnel is not up
+        // from this app's point of view.
+        Backend b = backend;
+        if (b == null) return lastState == State.UP;
         try {
-            return backend.getState(this) == State.UP;
-        } catch (Exception e) {
+            return b.getState(this) == State.UP;
+        } catch (Throwable e) {
             return lastState == State.UP;
         }
     }
@@ -114,19 +140,26 @@ public final class VpnManager implements Tunnel {
         return parse(sb.toString());
     }
 
+    private Backend requireBackend() throws Exception {
+        Backend b = backend();
+        if (b == null) throw new IllegalStateException(
+                "Mesin VPN WireGuard tidak bisa dimuat di HP ini (" + backendError() + ")");
+        return b;
+    }
+
     /** Blocking; call from a background thread. */
     public void setUp(boolean up) throws Exception {
         if (up) {
-            backend.setState(this, State.UP, loadConfig());
+            requireBackend().setState(this, State.UP, loadConfig());
             connectedSince = System.currentTimeMillis();
         } else {
-            backend.setState(this, State.DOWN, null);
+            requireBackend().setState(this, State.DOWN, null);
             connectedSince = 0; activeName = null;
         }
         lastState = up ? State.UP : State.DOWN;
     }
     public void connectConfig(String name, String configText) throws Exception {
-        backend.setState(this, State.UP, parse(configText));
+        requireBackend().setState(this, State.UP, parse(configText));
         connectedSince = System.currentTimeMillis();
         activeName = name;
         lastState = State.UP;
@@ -135,10 +168,10 @@ public final class VpnManager implements Tunnel {
     public String activeName(){ return activeName; }
     /** total rx+tx bytes, or -1 */
     public long totalBytes(){
-        try{ com.wireguard.android.backend.Statistics st=backend.getStatistics(this);
+        try{ Backend b=backend(); if(b==null) return -1; com.wireguard.android.backend.Statistics st=b.getStatistics(this);
             long total=0; for(com.wireguard.crypto.Key k: st.peers()){ total+=st.peer(k).rxBytes()+st.peer(k).txBytes(); }
             return total;
-        }catch(Exception e){ return -1; }
+        }catch(Throwable e){ return -1; }
     }
     public static void validate(String configText) throws Exception {
         try(BufferedReader r=new BufferedReader(new StringReader(configText))){ Config.parse(r); }

@@ -58,8 +58,7 @@ final class StorageAccess {
     }
 
     static File defaultDownloadDir(Context context) {
-        String saved = context.getSharedPreferences("rahasia", Context.MODE_PRIVATE)
-                .getString("download_dir", null);
+        String saved = SafePrefs.getString(context, "download_dir", null);
         if (saved != null && !saved.isEmpty()) return new File(saved);
         return new File(Environment.getExternalStorageDirectory(),
                 Environment.DIRECTORY_DOWNLOADS);

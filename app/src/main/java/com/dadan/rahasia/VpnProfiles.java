@@ -54,7 +54,7 @@ final class VpnProfiles {
     }
     static List<Profile> list(Context ctx){
         List<Profile> out=new ArrayList<>();
-        String stored=prefs(ctx).getString("vpn_profiles_enc","");
+        String stored=SafePrefs.getString(ctx, "vpn_profiles_enc", "");
         if(stored.isEmpty()) return out;
         try{
             JSONArray a=new JSONArray(decrypt(stored));
@@ -86,8 +86,8 @@ final class VpnProfiles {
         List<Profile> list=list(ctx); list.removeIf(p->p.id.equals(id)); saveAll(ctx,list);
     }
     static void history(Context ctx,String entry){
-        String h=prefs(ctx).getString("vpn_history","");
+        String h=SafePrefs.getString(ctx, "vpn_history", "");
         prefs(ctx).edit().putString("vpn_history",(entry+"\n"+h).substring(0,Math.min(4000,entry.length()+1+h.length()))).apply();
     }
-    static String history(Context ctx){return prefs(ctx).getString("vpn_history","Belum ada riwayat koneksi.");}
+    static String history(Context ctx){return SafePrefs.getString(ctx, "vpn_history", "Belum ada riwayat koneksi.");}
 }

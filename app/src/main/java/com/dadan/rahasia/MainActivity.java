@@ -195,10 +195,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnVideo).setOnClickListener(v -> showVideoList());
 
         CookieManager.getInstance().setAcceptCookie(true);
-        TrackerBlocker.setEnabled(getSharedPreferences("rahasia", MODE_PRIVATE)
-                .getBoolean("adblock", true));
-        popupProtection = getSharedPreferences("rahasia", MODE_PRIVATE)
-                .getBoolean("popup_protection", true);
+        TrackerBlocker.setEnabled(SafePrefs.getBoolean(this, "adblock", true));
+        popupProtection = SafePrefs.getBoolean(this, "popup_protection", true);
         popupBanner = findViewById(R.id.popupBanner);
 
         addressBar.setOnEditorActionListener((v, actionId, event) -> {
@@ -253,7 +251,21 @@ public class MainActivity extends AppCompatActivity {
 
     @SuppressLint("SetJavaScriptEnabled")
     private void newTab(String url) {
-        WebView webView = new WebView(this);
+        WebView webView;
+        try {
+            webView = new WebView(this);
+        } catch (Throwable t) {
+            // Missing/disabled WebView provider (can happen on Android Go
+            // while Chrome/WebView updates) must not crash-loop the app.
+            TextView msg = new TextView(this);
+            msg.setText("WebView Android tidak tersedia di HP ini.\n\n"
+                    + "Aktifkan atau perbarui aplikasi Android System WebView / Chrome "
+                    + "di Play Store, lalu buka PBrowser lagi.\n\nDetail: "
+                    + t.getClass().getSimpleName());
+            msg.setTextColor(0xFFF4F4F5); msg.setTextSize(16); msg.setPadding(dp(24),dp(24),dp(24),dp(24));
+            tabContainer.removeAllViews(); tabContainer.addView(msg);
+            return;
+        }
         webView.setLayoutParams(new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
@@ -277,10 +289,10 @@ public class MainActivity extends AppCompatActivity {
         s.setSafeBrowsingEnabled(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
         android.content.SharedPreferences prefs = getSharedPreferences("rahasia", MODE_PRIVATE);
-        s.setTextZoom(prefs.getInt("text_zoom", 100));
+        s.setTextZoom(SafePrefs.getInt(this, "text_zoom", 100));
         s.setGeolocationEnabled(true);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-            WebSettingsCompat.setForceDark(s, prefs.getBoolean("force_dark", false)
+            WebSettingsCompat.setForceDark(s, SafePrefs.getBoolean(this, "force_dark", false)
                     ? WebSettingsCompat.FORCE_DARK_ON : WebSettingsCompat.FORCE_DARK_OFF);
         }
         webView.setDownloadListener((dlUrl, ua, disposition, mime, len) -> startDownload(dlUrl, ua, disposition, mime));
@@ -768,9 +780,9 @@ public class MainActivity extends AppCompatActivity {
                 {"Situs desktop", R.drawable.ic_monitor, 0xFFF4F4F5,
                         webViewForMenu()!=null && desktopTabs.contains(webViewForMenu()) ? "Nyala" : "Mati", 26},
                 {"Ukuran teks", R.drawable.ic_type, 0xFFF4F4F5,
-                        getSharedPreferences("rahasia", MODE_PRIVATE).getInt("text_zoom",100)+"%", 27},
+                        SafePrefs.getInt(this, "text_zoom", 100)+"%", 27},
                 {"Mode gelap situs", R.drawable.ic_moon, 0xFFF4F4F5,
-                        getSharedPreferences("rahasia", MODE_PRIVATE).getBoolean("force_dark",false) ? "Nyala" : "Mati", 28},
+                        SafePrefs.getBoolean(this, "force_dark", false) ? "Nyala" : "Mati", 28},
                 {"Tambah ke layar utama", R.drawable.ic_pin, 0xFFF4F4F5, null, 29},
                 {"Terjemahkan halaman", R.drawable.ic_languages, 0xFFF4F4F5, null, 30},
                 {"Mode baca", R.drawable.ic_book_open_text, 0xFFF4F4F5, null, 31},
@@ -1484,7 +1496,7 @@ public class MainActivity extends AppCompatActivity {
         }).show();
     }
     private void toggleForceDark(){
-        boolean on=!getSharedPreferences("rahasia",MODE_PRIVATE).getBoolean("force_dark",false);
+        boolean on=!SafePrefs.getBoolean(this, "force_dark", false);
         getSharedPreferences("rahasia",MODE_PRIVATE).edit().putBoolean("force_dark",on).apply();
         if(WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)){
             for(WebView w:tabs) WebSettingsCompat.setForceDark(w.getSettings(),
@@ -1525,8 +1537,8 @@ public class MainActivity extends AppCompatActivity {
         String[] items={
             "Ad blocker: "+(TrackerBlocker.isEnabled()?"nyala":"mati"),
             "Perlindungan pop-up: "+(popupProtection?"nyala":"mati"),
-            "Mode gelap situs: "+(getSharedPreferences("rahasia",MODE_PRIVATE).getBoolean("force_dark",false)?"nyala":"mati"),
-            "Ukuran teks: "+getSharedPreferences("rahasia",MODE_PRIVATE).getInt("text_zoom",100)+"%",
+            "Mode gelap situs: "+(SafePrefs.getBoolean(this, "force_dark", false)?"nyala":"mati"),
+            "Ukuran teks: "+SafePrefs.getInt(this, "text_zoom", 100)+"%",
             "Mesin pencari: DuckDuckGo",
             "Bersihkan data sekarang",
             "Tentang PBrowser 5.0"};

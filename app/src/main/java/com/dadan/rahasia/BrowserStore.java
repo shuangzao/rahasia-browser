@@ -31,7 +31,7 @@ final class BrowserStore {
     static List<Entry> bookmarks(Context c) {
         List<Entry> out = new ArrayList<>();
         try {
-            JSONArray a = new JSONArray(prefs(c).getString("bookmarks", "[]"));
+            JSONArray a = new JSONArray(SafePrefs.getString(c, "bookmarks", "[]"));
             for (int i=0;i<a.length();i++){ JSONObject o=a.getJSONObject(i);
                 out.add(new Entry(o.optString("t"), o.optString("u"), o.optLong("time"))); }
         } catch (Exception ignored) {}

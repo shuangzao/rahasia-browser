@@ -34,7 +34,7 @@ jobs:
       - name: Build debug APK
         run: |
           set -o pipefail
-          gradle assembleDebug --parallel --build-cache 2>&1 | tee /tmp/build.log || { grep -E 'error:|FAILED|What went wrong' -A3 /tmp/build.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          gradle lintDebug assembleDebug --parallel --build-cache 2>&1 | tee /tmp/build.log || { grep -E 'error:|FAILED|What went wrong' -A3 /tmp/build.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
 
       - name: Verify APK (universal armeabi-v7a + arm64-v8a)
         run: |
@@ -68,5 +68,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete pbrowser-v5.1 --yes --cleanup-tag || true
-          gh release create pbrowser-v5.1 pbrowser.apk --title "PBrowser 5.1" --notes "PBrowser 5.1 universal APK (armeabi-v7a + arm64-v8a), versionCode 7."
+          gh release delete pbrowser-v5.2 --yes --cleanup-tag || true
+          gh release create pbrowser-v5.2 pbrowser.apk --title "PBrowser 5.2" --notes "PBrowser 5.2 universal APK (armeabi-v7a + arm64-v8a), versionCode 8."

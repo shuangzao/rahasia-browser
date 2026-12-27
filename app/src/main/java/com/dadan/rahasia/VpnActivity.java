@@ -226,7 +226,7 @@ public class VpnActivity extends AppCompatActivity {
             String error = null;
             try {
                 VpnManager.get(this).setUp(up);
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
             String finalError = error;
@@ -300,7 +300,7 @@ public class VpnActivity extends AppCompatActivity {
                 prof.config = text;
                 if (!ovpn) VpnManager.get(this).saveConfig(name, text);
                 VpnProfiles.upsert(this, prof);
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
             String finalError = error;
@@ -341,7 +341,7 @@ public class VpnActivity extends AppCompatActivity {
                     prof.name = displayName; prof.protocol = "WireGuard"; prof.config = text;
                     VpnProfiles.upsert(this, prof);
                 }
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
             }
             String finalError = error;
