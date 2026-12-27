@@ -68,5 +68,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete pbrowser-v5.0 --yes --cleanup-tag || true
-          gh release create pbrowser-v5.0 pbrowser.apk --title "PBrowser 5.0" --notes "PBrowser 5.0 universal APK (armeabi-v7a + arm64-v8a), versionCode 6."
+          gh release delete pbrowser-v5.1 --yes --cleanup-tag || true
+          gh release create pbrowser-v5.1 pbrowser.apk --title "PBrowser 5.1" --notes "PBrowser 5.1 universal APK (armeabi-v7a + arm64-v8a), versionCode 7."
