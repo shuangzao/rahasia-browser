@@ -45,6 +45,7 @@ public class VpnActivity extends AppCompatActivity {
     private Button btnToggle;
     private ImageView btnPower;
     private boolean busy = false;
+    private View pageOverlay;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     @Override
@@ -288,6 +289,29 @@ public class VpnActivity extends AppCompatActivity {
     }
 
 
+
+    private void showPage(String title, View content){
+        closePage();
+        LinearLayout page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(0xFF000000);
+        LinearLayout bar=new LinearLayout(this); bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL); bar.setPadding(dp(8),dp(8),dp(16),dp(8));
+        ImageView back=new ImageView(this); back.setImageResource(R.drawable.ic_arrow_left);
+        back.setColorFilter(0xFFF4F4F5); back.setPadding(dp(12),dp(12),dp(12),dp(12));
+        back.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        back.setOnClickListener(x->closePage()); bar.addView(back);
+        TextView t=new TextView(this); t.setText(title); t.setTextColor(0xFFF4F4F5);
+        t.setTextSize(20); t.setTypeface(null,android.graphics.Typeface.BOLD); bar.addView(t);
+        page.addView(bar);
+        page.addView(content,new LinearLayout.LayoutParams(-1,0,1f));
+        pageOverlay=page;
+        ((android.widget.FrameLayout)getWindow().getDecorView()).addView(page,new android.widget.FrameLayout.LayoutParams(-1,-1));
+    }
+    private void closePage(){
+        if(pageOverlay!=null){ ((android.view.ViewGroup)pageOverlay.getParent()).removeView(pageOverlay); pageOverlay=null; }
+    }
+    @Override public void onBackPressed(){ if(pageOverlay!=null){closePage();return;} super.onBackPressed(); }
+
     // ---- VPN management: profiles, manual form, free catalog, status ----
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     private EditText field(LinearLayout root,String label,String hint,String value,boolean secret){
@@ -415,8 +439,10 @@ public class VpnActivity extends AppCompatActivity {
             priv.setInputType(type); psk.setInputType(type); pass.setInputType(type);
         });
         root.addView(show);
-        new AlertDialog.Builder(this).setTitle(existing==null?"Tambah VPN manual":"Edit profil VPN").setView(scroll)
-            .setPositiveButton("Simpan",(d,w)->{
+        Button saveBtn=new Button(this); saveBtn.setText("Simpan profil");
+        root.addView(saveBtn);
+        showPage(existing==null?"Tambah VPN manual":"Edit profil VPN",scroll);
+        saveBtn.setOnClickListener(w->{
                 String nm=name.getText().toString().trim();
                 if(nm.isEmpty()){Toast.makeText(this,"Nama profil wajib diisi",Toast.LENGTH_LONG).show();return;}
                 boolean wg=proto.getSelectedItemPosition()==0;
@@ -453,9 +479,8 @@ public class VpnActivity extends AppCompatActivity {
                 }
                 VpnProfiles.upsert(this,p);
                 Toast.makeText(this,"Profil tersimpan terenkripsi: "+nm,Toast.LENGTH_LONG).show();
-                showProfiles();
-            })
-            .setNegativeButton("Batal",null).show();
+                closePage(); showProfiles();
+            });
     }
     private String extract(VpnProfiles.Profile p,String key){
         if(p==null)return "";

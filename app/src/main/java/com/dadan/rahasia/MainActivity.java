@@ -171,6 +171,7 @@ public class MainActivity extends AppCompatActivity {
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private PopupWindow suggestionPopup;
+    private View pageOverlay;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -494,8 +495,6 @@ public class MainActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(20), dp(20), dp(20));
         scroll.addView(root);
-        AlertDialog dialog = new AlertDialog.Builder(this).setView(scroll).create();
-
         TextView title = new TextView(this);
         title.setText("Tab");
         title.setTextColor(0xFFF4F4F5);
@@ -576,12 +575,12 @@ public class MainActivity extends AppCompatActivity {
             close.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
             close.setContentDescription("Tutup tab");
             close.setOnClickListener(v -> {
-                dialog.dismiss();
+                closePage();
                 closeTab(index);
             });
             card.addView(close);
             card.setOnClickListener(v -> {
-                dialog.dismiss();
+                closePage();
                 switchTab(index);
             });
             root.addView(card);
@@ -594,15 +593,12 @@ public class MainActivity extends AppCompatActivity {
         newRow.setLayoutParams(np);
         newRow.setBackgroundResource(R.drawable.row_ripple);
         newRow.setOnClickListener(v -> {
-            dialog.dismiss();
+            closePage();
             newTab(null);
         });
         root.addView(newRow);
 
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.dialog_bg);
-        }
+        showPage(pageTitleFor(scroll), scroll);
     }
 
     /** One clean list row: Lucide icon, label, optional trailing status text. */
@@ -723,7 +719,6 @@ public class MainActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(12), dp(16), dp(12), dp(12));
         scroll.addView(root);
-        AlertDialog dialog = new AlertDialog.Builder(this).setView(scroll).create();
 
         boolean vpn = VpnManager.get(this).isUp();
         TextView status = new TextView(this);
@@ -794,16 +789,13 @@ public class MainActivity extends AppCompatActivity {
             row.setBackgroundResource(R.drawable.row_ripple);
             final int action = (Integer) item[4];
             row.setOnClickListener(v -> {
-                dialog.dismiss();
+                closePage();
                 onMenuAction(action);
             });
             root.addView(row);
         }
 
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.dialog_bg);
-        }
+        showPage(pageTitleFor(scroll), scroll);
     }
 
     private void onMenuAction(int action) {
@@ -948,7 +940,6 @@ public class MainActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(20), dp(20), dp(20));
         scroll.addView(root);
-        AlertDialog dialog = new AlertDialog.Builder(this).setView(scroll).create();
 
         TextView title = new TextView(this);
         title.setText("Video di halaman ini");
@@ -1035,7 +1026,7 @@ public class MainActivity extends AppCompatActivity {
             card.addView(download);
 
             card.setOnClickListener(v -> {
-                dialog.dismiss();
+                closePage();
                 playVideo(item);
             });
             root.addView(card);
@@ -1057,10 +1048,7 @@ public class MainActivity extends AppCompatActivity {
         note.setPadding(0, dp(16), 0, 0);
         root.addView(note);
 
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(R.drawable.dialog_bg);
-        }
+        showPage(pageTitleFor(scroll), scroll);
     }
 
     private String videoMetaLabel(VideoItem item) {
@@ -1265,6 +1253,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+
+    /** Chrome-style internal page: full screen, back closes it first. */
+    private void showPage(String title, View content){
+        closePage();
+        LinearLayout page=new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(0xFF000000);
+        LinearLayout bar=new LinearLayout(this); bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(8),dp(8),dp(16),dp(8));
+        ImageView back=new ImageView(this); back.setImageResource(R.drawable.ic_arrow_left);
+        back.setColorFilter(0xFFF4F4F5); back.setPadding(dp(12),dp(12),dp(12),dp(12));
+        back.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+        back.setContentDescription("Kembali"); back.setOnClickListener(v->closePage());
+        bar.addView(back);
+        TextView t=new TextView(this); t.setText(title); t.setTextColor(0xFFF4F4F5);
+        t.setTextSize(20); t.setTypeface(null,android.graphics.Typeface.BOLD); bar.addView(t);
+        page.addView(bar);
+        page.addView(content,new LinearLayout.LayoutParams(-1,0,1f));
+        pageOverlay=page;
+        ((FrameLayout)getWindow().getDecorView()).addView(page,new FrameLayout.LayoutParams(-1,-1));
+        page.setTranslationX(dp(40)); page.setAlpha(0f);
+        page.animate().translationX(0).alpha(1f).setDuration(180).start();
+    }
+    private void closePage(){
+        if(pageOverlay!=null){ ((ViewGroup)pageOverlay.getParent()).removeView(pageOverlay); pageOverlay=null; }
+    }
+
+    private String pageTitleFor(View v){ return "PBrowser"; }
     private WebView webViewForMenu(){ return current(); }
     private String currentUrl(){ WebView w=current(); String u=w==null?null:w.getUrl(); return u==null||u.startsWith("data:")?"":u; }
     private void copyText(String text,String msg){
@@ -1279,20 +1294,33 @@ public class MainActivity extends AppCompatActivity {
         Toast.makeText(this,added?"Ditambahkan ke bookmark":"Bookmark dihapus",Toast.LENGTH_SHORT).show();
     }
     private void showEntries(String title,List<BrowserStore.Entry> entries,boolean bookmark){
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20),dp(12),dp(20),dp(20)); scroll.addView(root);
         if(entries.isEmpty()){
-            new AlertDialog.Builder(this).setTitle(title)
-                .setMessage(bookmark?"Belum ada bookmark. Bintangi halaman lewat menu.":"Belum ada riwayat sesi ini. Riwayat hanya sesi berjalan dan hilang saat keluar (mode rahasia).")
-                .setPositiveButton("Tutup",null).show(); return;
+            TextView empty=new TextView(this);
+            empty.setText(bookmark?"Belum ada bookmark. Bintangi halaman lewat menu titik tiga.":"Belum ada riwayat sesi ini. Riwayat hanya sesi berjalan dan hilang saat keluar (mode rahasia).");
+            empty.setTextColor(0xFFA7A7B3); empty.setTextSize(15); root.addView(empty);
         }
-        String[] labels=new String[entries.size()];
-        for(int i=0;i<entries.size();i++) labels[i]=entries.get(i).title+"\n"+entries.get(i).url;
-        new AlertDialog.Builder(this).setTitle(title)
-            .setItems(labels,(d,which)->{ WebView w=current(); if(w!=null) w.loadUrl(entries.get(which).url); })
-            .setNeutralButton(bookmark?"Hapus semua":"Bersihkan",(d,w)->{
-                if(bookmark){ for(BrowserStore.Entry e:entries) BrowserStore.removeBookmark(this,e.url); }
+        for(BrowserStore.Entry e:entries){
+            LinearLayout row=menuRow(bookmark?R.drawable.ic_bookmark:R.drawable.ic_history,e.title,0xFFF4F4F5,null);
+            row.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(56)));
+            row.setBackgroundResource(R.drawable.row_ripple);
+            row.setOnClickListener(v->{closePage(); WebView w=current(); if(w!=null)w.loadUrl(e.url);});
+            root.addView(row);
+            TextView u=new TextView(this); u.setText(e.url); u.setTextColor(0xFF6E6E7A); u.setTextSize(12);
+            u.setPadding(dp(50),0,dp(14),dp(10)); root.addView(u);
+        }
+        if(!entries.isEmpty()){
+            LinearLayout clear=menuRow(R.drawable.ic_trash_2,bookmark?"Hapus semua bookmark":"Bersihkan riwayat",0xFFF87171,null);
+            clear.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(56)));
+            clear.setOnClickListener(v->{
+                if(bookmark){for(BrowserStore.Entry e:entries)BrowserStore.removeBookmark(this,e.url);}
                 else BrowserStore.clearHistory();
-                Toast.makeText(this,"Dibersihkan",Toast.LENGTH_SHORT).show(); })
-            .setNegativeButton("Tutup",null).show();
+                closePage(); Toast.makeText(this,"Dibersihkan",Toast.LENGTH_SHORT).show();});
+            root.addView(clear);
+        }
+        showPage(title,scroll);
     }
     private void findInPage(){
         WebView w=current(); if(w==null) return;
@@ -1379,19 +1407,31 @@ public class MainActivity extends AppCompatActivity {
             "Mesin pencari: DuckDuckGo",
             "Bersihkan data sekarang",
             "Tentang PBrowser 5.0"};
-        new AlertDialog.Builder(this).setTitle("Pengaturan").setItems(items,(d,which)->{
-            switch(which){
-                case 0: onMenuAction(9); break;
-                case 1: onMenuAction(12); break;
-                case 2: toggleForceDark(); break;
-                case 3: textZoomDialog(); break;
-                case 5: onMenuAction(6); break;
-                case 6: new AlertDialog.Builder(this).setTitle("PBrowser 5.0")
-                    .setMessage("Browser private: mode rahasia selalu aktif, ad blocker, VPN WireGuard, Tor via Orbot, ekstraksi video.\n\nTidak ada sinkronisasi akun Google dan tidak ada ekstensi — WebView Android tidak mendukung keduanya.")
-                    .setPositiveButton("Tutup",null).show(); break;
-                default: break;
-            }
-        }).show();
+        int[] icons={R.drawable.ic_ban,R.drawable.ic_shield_alert,R.drawable.ic_moon,R.drawable.ic_type,R.drawable.ic_search,R.drawable.ic_eraser,R.drawable.ic_info};
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(12),dp(12),dp(12),dp(20)); scroll.addView(root);
+        for(int i=0;i<items.length;i++){
+            final int which=i;
+            LinearLayout row=menuRow(icons[i],items[i],0xFFF4F4F5,null);
+            row.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(56)));
+            row.setBackgroundResource(R.drawable.row_ripple);
+            row.setOnClickListener(v->{
+                switch(which){
+                    case 0: onMenuAction(9); settingsDialog(); break;
+                    case 1: onMenuAction(12); settingsDialog(); break;
+                    case 2: toggleForceDark(); settingsDialog(); break;
+                    case 3: textZoomDialog(); break;
+                    case 5: onMenuAction(6); break;
+                    case 6: new AlertDialog.Builder(this).setTitle("PBrowser 5.0")
+                        .setMessage("Browser private: mode rahasia selalu aktif, ad blocker, VPN WireGuard, Tor via Orbot, ekstraksi video.\n\nTidak ada sinkronisasi akun Google dan tidak ada ekstensi — WebView Android tidak mendukung keduanya.")
+                        .setPositiveButton("Tutup",null).show(); break;
+                    default: break;
+                }
+            });
+            root.addView(row);
+        }
+        showPage("Pengaturan",scroll);
     }
     private void showSuggestions(String query){
         String q=query==null?"":query.trim().toLowerCase();
@@ -1525,6 +1565,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        if (pageOverlay != null) { closePage(); return; }
+        if (customView != null) { WebView w=current(); if(w!=null) w.evaluateJavascript("document.exitFullscreen&&document.exitFullscreen()",null); return; }
         WebView webView = current();
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
