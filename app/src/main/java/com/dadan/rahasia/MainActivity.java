@@ -645,6 +645,7 @@ public class MainActivity extends AppCompatActivity {
         if (webView == null) return;
         String input = raw == null ? "" : raw.trim();
         if (input.isEmpty()) return;
+        if (openInternal(input)) return;
         String url;
         if (input.startsWith("http://") || input.startsWith("https://")) {
             url = input;
@@ -1280,6 +1281,128 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String pageTitleFor(View v){ return "PBrowser"; }
+
+    /** pbrowser:// internal pages, chrome:// mapped to equivalents. */
+    private boolean openInternal(String raw){
+        String u=raw.trim().toLowerCase();
+        if(u.startsWith("chrome://")) u="pbrowser://"+u.substring(9);
+        if(!u.startsWith("pbrowser://")) return false;
+        String page=u.substring(11).replaceAll("/+$","");
+        addressBar.setText("pbrowser://"+page);
+        addressBar.clearFocus();
+        switch(page){
+            case "settings": settingsDialog(); break;
+            case "history": showEntries("Riwayat sesi ini",BrowserStore.history(),false); break;
+            case "bookmarks": showEntries("Bookmark",BrowserStore.bookmarks(this),true); break;
+            case "downloads": startActivity(new Intent(this,DownloadsActivity.class)); break;
+            case "vpn": startActivity(new Intent(this,VpnActivity.class)); break;
+            case "tabs": showTabSwitcher(); break;
+            case "version": internalInfo("Versi","PBrowser 5.0 (versionCode 6)\nApplication ID: com.dadan.rahasia\nWebView: "+webViewVersion()+"\nAndroid: "+android.os.Build.VERSION.RELEASE+" (API "+android.os.Build.VERSION.SDK_INT+")"); break;
+            case "about": internalAbout(); break;
+            case "flags": internalFlags(); break;
+            case "gpu": case "system": internalInfo("Sistem",
+                "Perangkat: "+android.os.Build.MANUFACTURER+" "+android.os.Build.MODEL
+                +"\nAndroid: "+android.os.Build.VERSION.RELEASE+" (API "+android.os.Build.VERSION.SDK_INT+")"
+                +"\nABI: "+java.util.Arrays.toString(android.os.Build.SUPPORTED_ABIS)
+                +"\nWebView: "+webViewVersion()
+                +"\nRAM aplikasi maks: "+(Runtime.getRuntime().maxMemory()/1048576)+" MB"
+                +"\nLayar: "+getResources().getDisplayMetrics().widthPixels+"x"+getResources().getDisplayMetrics().heightPixels
+                +" @"+getResources().getDisplayMetrics().density); break;
+            case "net-internals": internalNet(); break;
+            case "": case "newtab": { WebView w=current(); if(w!=null)loadHome(w); addressBar.setText(""); break; }
+            default: internalInfo("Halaman tidak dikenal","pbrowser://"+page+" tidak ada.\n\nBuka pbrowser://about untuk daftar halaman internal."); break;
+        }
+        return true;
+    }
+    private String webViewVersion(){
+        try{ android.content.pm.PackageInfo info=android.webkit.WebView.getCurrentWebViewPackage();
+            return info==null?"tidak diketahui":info.packageName+" "+info.versionName;
+        }catch(Exception e){ return "tidak diketahui"; }
+    }
+    private void internalInfo(String title,String body){
+        ScrollView scroll=new ScrollView(this);
+        TextView t=new TextView(this); t.setText(body); t.setTextColor(0xFFF4F4F5);
+        t.setTextSize(15); t.setLineSpacing(0,1.5f); t.setPadding(dp(20),dp(16),dp(20),dp(20));
+        scroll.addView(t); showPage(title,scroll);
+    }
+    private void internalAbout(){
+        String[][] pages={{"settings","Pengaturan"},{"history","Riwayat sesi"},{"bookmarks","Bookmark"},
+            {"downloads","Unduhan & file"},{"vpn","Manajemen VPN"},{"tabs","Tab"},
+            {"version","Versi"},{"flags","Fitur eksperimen"},{"system","Info sistem"},
+            {"net-internals","Jaringan"}};
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(12),dp(12),dp(12),dp(20)); scroll.addView(root);
+        TextView head=new TextView(this); head.setText("Halaman internal PBrowser");
+        head.setTextColor(0xFFA7A7B3); head.setTextSize(13); head.setPadding(dp(14),0,dp(14),dp(8)); root.addView(head);
+        for(String[] pg:pages){
+            LinearLayout row=menuRow(R.drawable.ic_globe,"pbrowser://"+pg[0],0xFF34D399,pg[1]);
+            row.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(56)));
+            row.setBackgroundResource(R.drawable.row_ripple);
+            row.setOnClickListener(v->openInternal("pbrowser://"+pg[0]));
+            root.addView(row);
+        }
+        showPage("Tentang PBrowser",scroll);
+    }
+    private void internalFlags(){
+        android.content.SharedPreferences prefs=getSharedPreferences("rahasia",MODE_PRIVATE);
+        String[][] flags={
+            {"desktop_default","Mode desktop sebagai bawaan tab baru"},
+            {"adblock","Ad blocker"},
+            {"popup_protection","Perlindungan pop-up"},
+            {"force_dark","Mode gelap situs"},
+            {"animations","Animasi halaman internal"}};
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(12),dp(12),dp(12),dp(20)); scroll.addView(root);
+        TextView warn=new TextView(this);
+        warn.setText("Fitur eksperimen berpengaruh nyata. Perubahan langsung diterapkan.");
+        warn.setTextColor(0xFFFBBF24); warn.setTextSize(13); warn.setPadding(dp(14),0,dp(14),dp(8)); root.addView(warn);
+        for(String[] f:flags){
+            boolean on=prefs.getBoolean(f[0], !"desktop_default".equals(f[0]) && !"force_dark".equals(f[0]));
+            LinearLayout row=menuRow(R.drawable.ic_settings,f[1],0xFFF4F4F5,on?"Nyala":"Mati");
+            row.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(56)));
+            row.setBackgroundResource(R.drawable.row_ripple);
+            row.setOnClickListener(v->{
+                boolean now=!prefs.getBoolean(f[0],on);
+                prefs.edit().putBoolean(f[0],now).apply();
+                if("adblock".equals(f[0])) TrackerBlocker.setEnabled(now);
+                if("popup_protection".equals(f[0])) popupProtection=now;
+                Toast.makeText(this,f[1]+": "+(now?"nyala":"mati"),Toast.LENGTH_SHORT).show();
+                internalFlags();
+            });
+            root.addView(row);
+        }
+        showPage("Flags",scroll);
+    }
+    private void internalNet(){
+        boolean vpn=VpnManager.get(this).isUp();
+        internalInfo("Net Internals","Memeriksa jaringan…\nVPN WireGuard: "+(vpn?"aktif":"mati")+"\nTor: "+(torEnabled?"aktif":"mati"));
+        io.execute(()->{
+            StringBuilder sb=new StringBuilder();
+            sb.append("VPN WireGuard: ").append(vpn?"aktif":"mati")
+              .append("\nTor: ").append(torEnabled?"aktif":"mati");
+            try{
+                android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE);
+                android.net.Network net=cm.getActiveNetwork();
+                android.net.LinkProperties lp=net==null?null:cm.getLinkProperties(net);
+                if(lp!=null){
+                    sb.append("\nAntarmuka: ").append(lp.getInterfaceName());
+                    sb.append("\nDNS: ").append(lp.getDnsServers());
+                    sb.append("\nAlamat: ").append(lp.getLinkAddresses());
+                }
+            }catch(Exception ignored){}
+            try{
+                java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://api.ipify.org").openConnection();
+                c.setConnectTimeout(6000); c.setReadTimeout(6000);
+                java.io.BufferedReader r=new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8));
+                sb.append("\nIP publik: ").append(r.readLine());
+            }catch(Exception e){ sb.append("\nIP publik: gagal (").append(e.getClass().getSimpleName()).append(")"); }
+            String body=sb.toString();
+            runOnUiThread(()->internalInfo("Net Internals",body));
+        });
+    }
+
     private WebView webViewForMenu(){ return current(); }
     private String currentUrl(){ WebView w=current(); String u=w==null?null:w.getUrl(); return u==null||u.startsWith("data:")?"":u; }
     private void copyText(String text,String msg){
